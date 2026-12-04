@@ -31,6 +31,17 @@ export interface HostPairState {
   hostId?: string;
   /** Its own settings' hash (HostSettingsSyncRequest's) */
   settingsHash?: string;
+  /**
+   * The values it keeps of its own while unpaired: moved up to Console
+   * after pairing (HOST_VALUES_UPLOAD_PATH), dropped with `replace`
+   */
+  values?: HostLocalValuesCount;
+}
+
+/** How many variables and secrets a machine keeps of its own */
+export interface HostLocalValuesCount {
+  variables: number;
+  secrets: number;
 }
 
 /** What a host sends to pair (HOST_PAIR_PATH) */
@@ -64,6 +75,8 @@ export interface HostNotFreshDetails {
   keptSettings: boolean;
   /** The workers the machine has */
   workers: number;
+  /** The values it keeps of its own, as it told them: dropped with `replace` */
+  values?: HostLocalValuesCount;
 }
 
 /**
