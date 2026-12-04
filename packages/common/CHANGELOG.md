@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to f264b9f851747202557f056df536532a6698da10 -->
+<!-- rman:documented-up-to 06b4f07dcbe8513c8d52be93d6c89a06c8115822 -->
+
+## @syncbridge/common@2.33.0 (2026-12-04)
+
+### ✨ Features
+
+- **common:** a host's own values moved up to Console once it pairs (d69be4a)
+
+---
 
 ## @syncbridge/common@2.32.0 (2026-11-28)
 
