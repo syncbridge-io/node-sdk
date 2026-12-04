@@ -124,6 +124,41 @@ export interface HostKeyRotated {
   secrets: { name: string; sealed: string }[];
 }
 
+/**
+ * Where, under Console's API, a host just paired moves up the values it
+ * kept of its own while unpaired (POST, HostValuesUploadRequest, answered
+ * HostValuesUploadResponse): its own record's, host scope alone, with a
+ * token it signs. Taken once per pairing, all or nothing; a repeat of the
+ * same values changes nothing. Refused once taken, or after a pairing
+ * with `replace` (HOST_VALUES_UPLOAD_CLOSED, 409).
+ */
+export const HOST_VALUES_UPLOAD_PATH = 'host/values/upload';
+
+/** The upload refused: taken already, or none due for this pairing */
+export const HOST_VALUES_UPLOAD_CLOSED = 'HOST_VALUES_UPLOAD_CLOSED';
+
+export interface HostValuesUploadRequest {
+  /** Its variables, by name */
+  variables: Record<string, string>;
+  /** Its secrets, by name, sealed (`sbseal1.`) to its own seal key */
+  secrets: Record<string, string>;
+  /**
+   * Names Console has for the host already that its user chose this
+   * machine's value for, qualified (vars.NAME, secrets.NAME): any other
+   * such name keeps Console's
+   */
+  replace?: string[];
+}
+
+export interface HostValuesUploadResponse {
+  /** Names set from the upload, qualified (vars.NAME, secrets.NAME) */
+  taken: string[];
+  /** Names Console had already and kept - not in `replace` - qualified */
+  kept: string[];
+  /** The workspace's revision after it */
+  revision: number;
+}
+
 /** A variable as a host takes it: its own definition, else the workspace's */
 export function hostVariable(
   variables: HostVariables | undefined,
