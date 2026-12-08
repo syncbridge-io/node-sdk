@@ -70,7 +70,7 @@ export interface HostPackageUsage {
  * modules, a local or linked one, a file installed - is left out.
  */
 export interface HostUsage {
-  /** By the package's registry name ("@scope/name"), then its version */
+  /** By the package's registry name (`@scope/name`), then its version */
   packages: Record<string, Record<string, HostPackageUsage>>;
 }
 

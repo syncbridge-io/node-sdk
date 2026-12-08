@@ -23,7 +23,7 @@ export interface ValueRef {
 /** A reference as told: "vars.NAME" */
 export const qualifiedRef = (ref: ValueRef) => `${ref.kind}.${ref.name}`;
 
-/** A reference as written in a value: "${{ vars.NAME }}" */
+/** A reference as written in a value: `${{ vars.NAME }}` */
 export const formatValueRef = (kind: ValueRefKind, name: string) =>
   '${{ ' + kind + '.' + name + ' }}';
 

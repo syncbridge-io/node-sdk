@@ -25,12 +25,14 @@ const NETWORK: PluginPermission =
  * exports from its entry point and lists it in the package's manifest.
  *
  * @example
+ * ```ts
  * @Plugin({ name: 'audit', settings: AuditSettings })
  * export class AuditPlugin extends PluginBase<AuditSettings> {
  *   async activate() {
  *     this.host.events.on('worker-updated', worker => send(worker));
  *   }
  * }
+ * ```
  */
 export function Plugin(options: Plugin.Options) {
   if (!NAME_PATTERN.test(options.name))
@@ -78,7 +80,7 @@ export namespace Plugin {
     name: string;
     title?: string;
     description?: string;
-    /** The class its settings are defined by, with @DefineVariable */
+    /** The class its settings are defined by, with `@DefineVariable` */
     settings?: Type;
     /**
      * What it reaches beyond its own data directory: shown to the server's

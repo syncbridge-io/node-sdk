@@ -4,7 +4,7 @@ import { PluginPermission } from '../enums/plugin-permission.enum.js';
 import { VariableMetadataRecord } from './variable-metadata.js';
 
 /**
- * A plugin as its class defines it (`@Plugin` of @syncbridge/plugin-api):
+ * A plugin as its class defines it (`@Plugin` of `@syncbridge/plugin-api`):
  * what extends SyncBridge itself, in its main process
  */
 @ComplexType()

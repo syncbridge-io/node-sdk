@@ -177,8 +177,8 @@ export namespace Widget {
 
   /**
    * What every widget takes. A text - a title, a unit, a column's title -
-   * is in the package's language, or by language ({ en: 'Rate', tr:
-   * 'Hız' }); a class's widgets' texts are translated in locales/ too
+   * is in the package's language, or by language
+   * (`{ en: 'Rate', tr: 'Hız' }`); a class's widgets' texts are translated in locales/ too
    */
   export interface Options {
     title?: LocalizedText;
@@ -192,7 +192,7 @@ export namespace Widget {
      * before the rest, `1` after them
      */
     order?: number;
-    /** See `Widget.Position`. @default 'flexible' */
+    /** See `Widget.Position`; `'flexible'` when not given */
     position?: Position;
   }
 

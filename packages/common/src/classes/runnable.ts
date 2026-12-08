@@ -283,7 +283,6 @@ const RUNNABLE_TOKEN = Symbol.for(Runnable.name);
 Runnable.prototype[RUNNABLE_TOKEN] = true;
 
 /**
- * @namespace
  */
 export namespace Runnable {
   export interface Events {

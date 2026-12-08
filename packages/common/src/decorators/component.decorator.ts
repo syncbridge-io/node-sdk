@@ -125,7 +125,7 @@ export namespace Component {
 
   /**
    * A static method carrying the component's own values from its earlier
-   * versions: (migration: ProfileMigration) => values
+   * versions: `(migration: ProfileMigration) => values`
    */
   export function MigrateProfile<T extends ComponentBase>() {
     return _MigrateProfile<Type<T>>();

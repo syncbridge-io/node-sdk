@@ -3,18 +3,18 @@
  * worker has a plan (`SB_WORKER_PLAN`). It resolves module specifiers the way
  * the plan says:
  *
- * - `sb:@vendor/name` -> the one version of that registry package the plan
+ * - `sb:@vendor/name` → the one version of that registry package the plan
  *   selected. So is one of SyncBridge's modules imported under its own
  *   name, `@syncbridge/builtins`.
  * - A shared package (`@syncbridge/common`, `@syncbridge/plugin-api`:
- *   HOST_SHARED) -> the host's copy, even when the importing extension
+ *   HOST_SHARED) → the host's copy, even when the importing extension
  *   carries its own. Those modules hold the registry, the decorators'
  *   metadata and the error classes, and must be one instance.
- * - A bare specifier an installed extension cannot resolve -> the host. An
+ * - A bare specifier an installed extension cannot resolve → the host. An
  *   extension directory is outside the engine's tree, so Node's lookup never
  *   reaches the engine's `node_modules`; `NODE_PATH` does not help, ESM ignores
  *   it.
- * - Everything else -> Node's own resolution.
+ * - Everything else → Node's own resolution.
  *
  * `module.registerHooks` runs in the worker's own thread and covers both
  * `import` and `require`.

@@ -101,7 +101,7 @@ function assertRegistryName(name: string) {
 
 /**
  * Maps a registry name to the npm name it is published under:
- * `@abisena/iomt` -> `@sbext/abisena__iomt`.
+ * `@abisena/iomt` → `@sbext/abisena__iomt`.
  */
 export function toSbextName(name: string): string {
   assertRegistryName(name);
@@ -111,7 +111,7 @@ export function toSbextName(name: string): string {
 
 /**
  * Maps an npm name under `@sbext` back to its registry name:
- * `@sbext/abisena__iomt` -> `@abisena/iomt`.
+ * `@sbext/abisena__iomt` → `@abisena/iomt`.
  */
 export function fromSbextName(npmName: string): string {
   const prefix = `@${SBEXT_SCOPE}/`;
@@ -129,7 +129,7 @@ export function fromSbextName(npmName: string): string {
 
 /**
  * Parses an import specifier that names a registry package:
- * `sb:@abisena/iomt/protocol` -> `{ name: '@abisena/iomt', subpath: './protocol' }`.
+ * `sb:@abisena/iomt/protocol` → `{ name: '@abisena/iomt', subpath: './protocol' }`.
  * Returns `undefined` for a specifier without the `sb:` prefix, and throws for
  * one that has it but does not name a valid registry package.
  */

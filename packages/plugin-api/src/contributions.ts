@@ -171,7 +171,7 @@ export namespace Contribution {
   interface Acting {
     /** Asked to confirm first, in these words */
     confirm?: string;
-    /** Asked in a form first: a class of @DefineVariable's */
+    /** Asked in a form first: a class of `@DefineVariable`'s */
     input?: Type;
     /** Drawn as what cannot be undone */
     danger?: boolean;

@@ -20,7 +20,6 @@ const APP_BASE_TOKEN = Symbol.for(AppBase.name);
 AppBase.prototype[APP_BASE_TOKEN] = true;
 
 /**
- * @namespace
  */
 export namespace AppBase {
   export interface Events extends BaseElement.Events {}

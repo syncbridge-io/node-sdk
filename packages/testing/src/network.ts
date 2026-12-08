@@ -13,9 +13,9 @@ import type { SerialDevice } from './serial.js';
  * an app of the environment runs, which AsyncLocalStorage tells.
  */
 export class VirtualNetwork {
-  /** Requested port -> the real port standing in for it */
+  /** Requested port → the real port standing in for it */
   protected readonly _ports = new Map<number, number>();
-  /** Serial port path -> the device on it (env.serialPort) */
+  /** Serial port path → the device on it (env.serialPort) */
   protected readonly _serial = new Map<string, SerialDevice>();
 
   /** The real port standing in for `port`, if any */

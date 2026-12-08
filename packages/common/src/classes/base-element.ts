@@ -65,8 +65,8 @@ export abstract class BaseElement<
    * it. Data, not prose: it is shown as it is, not translated. One line
    * of at most 80 characters; a longer one is cut. Never a secret.
    *
-   * @param text The line; `undefined` or empty for none
-   * @param tone How the web UI colors it; plain when none
+   * @param text - The line; `undefined` or empty for none
+   * @param tone - How the web UI colors it; plain when none
    */
   protected setGlance(text?: string, tone?: Widget.Tone): void {
     this._setLine('glance', text, tone);
@@ -79,8 +79,8 @@ export abstract class BaseElement<
    * one change a second. Cleared when the worker stops, never kept.
    * Data, not prose; one line of at most 80 characters; never a secret.
    *
-   * @param text The line; `undefined` or empty for none
-   * @param tone How the web UI colors it; plain when none
+   * @param text - The line; `undefined` or empty for none
+   * @param tone - How the web UI colors it; plain when none
    */
   protected setActivity(text?: string, tone?: Widget.Tone): void {
     this._setLine('activity', text, tone);
@@ -203,7 +203,6 @@ export abstract class BaseElement<
 }
 
 /**
- * @namespace
  */
 export namespace BaseElement {
   export interface Events extends Runnable.Events {

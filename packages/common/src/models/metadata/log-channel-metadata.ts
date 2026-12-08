@@ -3,7 +3,7 @@ import { LogChannelKind } from '../enums/log-channel-kind.js';
 import { LogLevel } from '../enums/log-level.js';
 
 /**
- * Log channels of an element: channel name -> definition
+ * Log channels of an element: channel name → definition
  */
 @ComplexType({
   description: 'Log channels of an element',

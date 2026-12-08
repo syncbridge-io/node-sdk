@@ -176,7 +176,7 @@ function normalizeComponents(
 }
 
 /**
- * The variables a class defines with @DefineVariable, as they are now: read
+ * The variables a class defines with `@DefineVariable`, as they are now: read
  * them when the class is defined, as metadata read later may be gone if
  * another copy of reflect-metadata took over the global Reflect since.
  * Undefined when the class defines none.

@@ -16,7 +16,7 @@ import { findWorkspacePackage, type WorkspacePackage } from './workspace.js';
  * Resolve hooks for running an extension package outside SyncBridge - its
  * tests, and syncbuild reading its metadata:
  *
- * - `sb:@vendor/name` -> a package of the same workspace, from its build
+ * - `sb:@vendor/name` → a package of the same workspace, from its build
  *   output; else `@sbext/vendor__name` (the registry package as the npm
  *   mirror publishes it); else `@vendor/name` as installed. The importing package must declare it in its own
  *   the manifest's `dependencies`, the resolved version must satisfy that
@@ -31,10 +31,10 @@ import { findWorkspacePackage, type WorkspacePackage } from './workspace.js';
  */
 export function installResolveHooks() {
   if (typeof nodeModule.registerHooks !== 'function') return;
-  /** Registry name -> the package root it resolved to */
+  /** Registry name → the package root it resolved to */
   const loaded = new Map<string, string>();
   const workspaces = new Map<string, WorkspacePackage | undefined>();
-  /** Package directory -> its registry dependencies, read once */
+  /** Package directory → its registry dependencies, read once */
   const dependenciesOf = new Map<string, Record<string, string> | undefined>();
 
   return nodeModule.registerHooks({

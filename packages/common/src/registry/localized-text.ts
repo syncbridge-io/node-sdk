@@ -1,7 +1,7 @@
 import { isDocsLanguage } from './package-docs.js';
 
 /**
- * Text, or text by language: { en: 'Port number', tr: 'Port numarası' }.
+ * Text, or text by language: `{ en: 'Port number', tr: 'Port numarası' }`.
  * A text alone is in the package's docs language.
  */
 export type LocalizedText = string | Record<string, string>;

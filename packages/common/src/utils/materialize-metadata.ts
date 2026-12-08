@@ -123,7 +123,6 @@ export function materializeMetadataSilent(
 
 /**
  *
- * @private
  */
 function _materializeComponents(
   stackExecutor: StackExecutor,

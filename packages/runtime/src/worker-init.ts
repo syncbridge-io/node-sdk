@@ -16,7 +16,7 @@ import type { WorkerPlan, WorkerPlanPackage } from './plan.js';
 export interface WorkerInitRecord {
   /** planDigest of the plan it was installed for */
   digest: string;
-  /** The installed registry packages: name -> version */
+  /** The installed registry packages: name → version */
   packages: Record<string, string>;
   /** The directory the installation is in, relative to the worker's */
   depsDir: string;
@@ -25,7 +25,7 @@ export interface WorkerInitRecord {
   /** How long it took, in ms */
   duration: number;
   /**
-   * The host's packages it is linked to: name -> real directory. Another
+   * The host's packages it is linked to: name → real directory. Another
    * host (another version of SyncBridge) is linked anew.
    */
   host?: Record<string, string>;
@@ -89,7 +89,7 @@ export interface InitWorkerOptions {
  */
 export interface WorkerDuplicate {
   name: string;
-  /** version -> the packages that use it */
+  /** version → the packages that use it */
   versions: Record<string, string[]>;
 }
 

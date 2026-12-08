@@ -25,7 +25,7 @@ export const MANIFEST_FILE = 'syncbridge-manifest.json';
 export interface SyncBridgeManifest {
   /** The name the package registers under, when it differs from `name` */
   name?: string;
-  /** Registry packages this one depends on: registry name -> semver range */
+  /** Registry packages this one depends on: registry name → semver range */
   dependencies?: Record<string, string>;
   /** The apps the package brings, each with its definition */
   apps?: ManifestEntry<AppMetadata>[];

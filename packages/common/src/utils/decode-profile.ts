@@ -192,7 +192,6 @@ export function encodeProfileSilent(
 
 /**
  *
- * @private
  */
 function _codecProcessElement<T extends Profile | ProfileComponent>(
   stackExecutor: StackExecutor,

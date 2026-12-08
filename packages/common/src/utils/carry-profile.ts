@@ -346,8 +346,8 @@ function isRecord(v: unknown): v is Record<string, any> {
 }
 
 /**
- * What a class's own migrateProfile is given (@App.MigrateProfile,
- * @Component.MigrateProfile): its own values alone, after what it
+ * What a class's own migrateProfile is given (`@App.MigrateProfile`,
+ * `@Component.MigrateProfile`): its own values alone, after what it
  * declares is carried
  */
 export interface ProfileMigration {

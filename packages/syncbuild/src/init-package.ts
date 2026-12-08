@@ -35,7 +35,7 @@ export interface InitOptions {
 
 /**
  * Creates an extension package: a manifest, TypeScript and test setup, an
- * example app and its first test, written with @syncbridge/testing,
+ * example app and its first test, written with `@syncbridge/testing`,
  * so a package never starts without one. Refuses to overwrite a file.
  * Returns the files written, relative to the package directory.
  */
@@ -195,7 +195,7 @@ describe('${appClass}', () => {
   return { directory, files: Object.keys(files) };
 }
 
-/** The range of @syncbridge/common syncbuild itself is built against */
+/** The range of `@syncbridge/common` syncbuild itself is built against */
 function commonRange(): string {
   const require = createRequire(import.meta.url);
   /* Beside this module in build/, one level up from src/ */

@@ -63,7 +63,7 @@ export interface VerifyOptions {
    * pnpm's store the packages' npm dependencies are hardlinked from:
    * shared by every verify, so what is downloaded once is not again (a
    * workspace verifying its packages side by side). Default:
-   * SB_SPM_STORE_DIR, else <XDG_CACHE_HOME or ~/.cache>/syncbridge/pnpm-store
+   * SB_SPM_STORE_DIR, else `$XDG_CACHE_HOME` (or `~/.cache`) + `/syncbridge/pnpm-store`
    */
   storeDir?: string;
   /** How long creating an app may take, in ms */
@@ -1017,7 +1017,7 @@ function profilePackages(profile: Profile): Set<string> {
 
 /**
  * Registers an extension package SyncBridge provides - one of the packages
- * the engine registers at its start, such as @syncbridge/net - from the
+ * the engine registers at its start, such as `@syncbridge/net` - from the
  * project's copy, which the worker then loads as the engine's
  */
 async function registerProvided(
