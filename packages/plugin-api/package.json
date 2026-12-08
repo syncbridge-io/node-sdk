@@ -20,7 +20,7 @@
     "ts-gems": "^4.0.4"
   },
   "peerDependencies": {
-    "@syncbridge/common": "^2.32.0"
+    "@syncbridge/common": "workspace:^2.32.0"
   },
   "devDependencies": {
     "expect": "^30.5.2"

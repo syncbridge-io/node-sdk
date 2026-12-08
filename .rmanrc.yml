@@ -1,5 +1,9 @@
 extends: '@panates/rman-preset'
 
+# Install, sync the lockfile and publish with pnpm.
+packageManager:
+  node: pnpm
+
 group: false
 
 version:

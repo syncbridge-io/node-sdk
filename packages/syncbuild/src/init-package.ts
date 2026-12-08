@@ -202,8 +202,12 @@ function commonRange(): string {
   for (const file of ['./package.json', '../package.json']) {
     try {
       const pkgJson = require(file);
-      if (pkgJson.name === '@syncbridge/syncbuild')
-        return pkgJson.peerDependencies?.['@syncbridge/common'] || '*';
+      if (pkgJson.name === '@syncbridge/syncbuild') {
+        const range: string = pkgJson.peerDependencies?.['@syncbridge/common'];
+        /* In this repository's workspace (and a local build) the range is
+         * pnpm's workspace:^x.y.z; a published manifest has it plain */
+        return range?.replace(/^workspace:/, '') || '*';
+      }
     } catch {
       /* not there: the other layout */
     }
