@@ -3,6 +3,11 @@
 The API SyncBridge plugins are written against: `PluginBase`, `@Plugin`
 and the types of `host`, the plugin's bridge to SyncBridge.
 
+[![NPM Version][npm-image]][npm-url]
+[![NPM Downloads][downloads-image]][downloads-url]
+[![CI Tests][ci-test-image]][ci-test-url]
+[![Test Coverage][coveralls-image]][coveralls-url]
+
 A plugin extends SyncBridge itself: an audit of the workers' changes, a
 native library the workers use, more as the API grows. SyncBridge runs each plugin in a
 process of its own, as a user of its own, held to what it declares and the
@@ -253,3 +258,12 @@ plugin.
 ## License
 
 MIT
+
+[npm-image]: https://img.shields.io/npm/v/@syncbridge/plugin-api.svg
+[npm-url]: https://npmjs.org/package/@syncbridge/plugin-api
+[downloads-image]: https://img.shields.io/npm/dm/@syncbridge/plugin-api.svg
+[downloads-url]: https://npmjs.org/package/@syncbridge/plugin-api
+[ci-test-image]: https://github.com/syncbridge-io/node-sdk/actions/workflows/test.yml/badge.svg
+[ci-test-url]: https://github.com/syncbridge-io/node-sdk/actions/workflows/test.yml
+[coveralls-image]: https://img.shields.io/coveralls/syncbridge-io/node-sdk/main.svg
+[coveralls-url]: https://coveralls.io/r/syncbridge-io/node-sdk

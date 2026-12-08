@@ -4,6 +4,9 @@ The libraries and tools to build, test and publish **SyncBridge modules**:
 npm packages of components and apps that SyncBridge runs as workers, each
 a Node.js process of its own, managed from SyncBridge Console.
 
+[![CI Tests][ci-test-image]][ci-test-url]
+[![Test Coverage][coveralls-image]][coveralls-url]
+
 | Package | What it is |
 | --- | --- |
 | [`@syncbridge/common`](packages/common) | What a module is written against: `@App`, `@Component`, variables, log channels, `AppBase`, `ComponentBase` |
@@ -44,3 +47,8 @@ Release.
 ## License
 
 [MIT](LICENSE)
+
+[ci-test-image]: https://github.com/syncbridge-io/node-sdk/actions/workflows/test.yml/badge.svg
+[ci-test-url]: https://github.com/syncbridge-io/node-sdk/actions/workflows/test.yml
+[coveralls-image]: https://img.shields.io/coveralls/syncbridge-io/node-sdk/main.svg
+[coveralls-url]: https://coveralls.io/r/syncbridge-io/node-sdk

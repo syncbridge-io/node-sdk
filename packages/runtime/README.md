@@ -5,6 +5,11 @@ as a library. The SyncBridge engine uses it, and so does `spm verify`
 (`@syncbridge/syncbuild`), so a package verified before release is
 installed and run by the same code as in production.
 
+[![NPM Version][npm-image]][npm-url]
+[![NPM Downloads][downloads-image]][downloads-url]
+[![CI Tests][ci-test-image]][ci-test-url]
+[![Test Coverage][coveralls-image]][coveralls-url]
+
 ```sh
 npm i @syncbridge/runtime
 ```
@@ -60,3 +65,12 @@ Requires Node.js 22.15 or later (`module.registerHooks`).
 ## License
 
 MIT
+
+[npm-image]: https://img.shields.io/npm/v/@syncbridge/runtime.svg
+[npm-url]: https://npmjs.org/package/@syncbridge/runtime
+[downloads-image]: https://img.shields.io/npm/dm/@syncbridge/runtime.svg
+[downloads-url]: https://npmjs.org/package/@syncbridge/runtime
+[ci-test-image]: https://github.com/syncbridge-io/node-sdk/actions/workflows/test.yml/badge.svg
+[ci-test-url]: https://github.com/syncbridge-io/node-sdk/actions/workflows/test.yml
+[coveralls-image]: https://img.shields.io/coveralls/syncbridge-io/node-sdk/main.svg
+[coveralls-url]: https://coveralls.io/r/syncbridge-io/node-sdk

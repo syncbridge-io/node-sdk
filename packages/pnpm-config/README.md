@@ -5,6 +5,11 @@ pnpm support for repositories of SyncBridge modules: a
 `readPackage` hook takes SyncBridge's modules from the registry's npm
 mirror.
 
+[![NPM Version][npm-image]][npm-url]
+[![NPM Downloads][downloads-image]][downloads-url]
+[![CI Tests][ci-test-image]][ci-test-url]
+[![Test Coverage][coveralls-image]][coveralls-url]
+
 SyncBridge's modules (`@syncbridge/builtins`, `@syncbridge/hl7`, ...) are
 not on npm. In development they come from the npm mirror as
 `@sbext/syncbridge__<name>`, installed under their own name by an alias.
@@ -49,3 +54,12 @@ no dependencies, as a config dependency may not.
 ## License
 
 MIT
+
+[npm-image]: https://img.shields.io/npm/v/@syncbridge/pnpm-config.svg
+[npm-url]: https://npmjs.org/package/@syncbridge/pnpm-config
+[downloads-image]: https://img.shields.io/npm/dm/@syncbridge/pnpm-config.svg
+[downloads-url]: https://npmjs.org/package/@syncbridge/pnpm-config
+[ci-test-image]: https://github.com/syncbridge-io/node-sdk/actions/workflows/test.yml/badge.svg
+[ci-test-url]: https://github.com/syncbridge-io/node-sdk/actions/workflows/test.yml
+[coveralls-image]: https://img.shields.io/coveralls/syncbridge-io/node-sdk/main.svg
+[coveralls-url]: https://coveralls.io/r/syncbridge-io/node-sdk

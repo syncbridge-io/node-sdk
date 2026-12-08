@@ -6,6 +6,11 @@ SyncBridge runs as workers, each a Node.js process of its own, made of
 components. This package gives you the decorators that describe them, the
 base classes they extend, and their lifecycle.
 
+[![NPM Version][npm-image]][npm-url]
+[![NPM Downloads][downloads-image]][downloads-url]
+[![CI Tests][ci-test-image]][ci-test-url]
+[![Test Coverage][coveralls-image]][coveralls-url]
+
 ```sh
 npm i -D @syncbridge/common
 ```
@@ -580,3 +585,12 @@ The modules SyncBridge ships are open source:
 ## License
 
 [MIT](LICENSE)
+
+[npm-image]: https://img.shields.io/npm/v/@syncbridge/common.svg
+[npm-url]: https://npmjs.org/package/@syncbridge/common
+[downloads-image]: https://img.shields.io/npm/dm/@syncbridge/common.svg
+[downloads-url]: https://npmjs.org/package/@syncbridge/common
+[ci-test-image]: https://github.com/syncbridge-io/node-sdk/actions/workflows/test.yml/badge.svg
+[ci-test-url]: https://github.com/syncbridge-io/node-sdk/actions/workflows/test.yml
+[coveralls-image]: https://img.shields.io/coveralls/syncbridge-io/node-sdk/main.svg
+[coveralls-url]: https://coveralls.io/r/syncbridge-io/node-sdk

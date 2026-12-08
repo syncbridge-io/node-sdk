@@ -6,6 +6,11 @@ in a registry of their own, and apps are created from profiles the
 way a SyncBridge worker creates them: the same metadata, validation and
 defaults.
 
+[![NPM Version][npm-image]][npm-url]
+[![NPM Downloads][downloads-image]][downloads-url]
+[![CI Tests][ci-test-image]][ci-test-url]
+[![Test Coverage][coveralls-image]][coveralls-url]
+
 Works with any test runner (mocha, vitest, node:test).
 
 ```sh
@@ -289,3 +294,12 @@ Compares `value` with a snapshot kept beside the test in
 `__snapshots__/<test file>.json`. A missing snapshot is written (under CI it
 fails instead); `UPDATE_SNAPSHOTS=1` rewrites them. `ignore` names
 properties whose values change from run to run.
+
+[npm-image]: https://img.shields.io/npm/v/@syncbridge/testing.svg
+[npm-url]: https://npmjs.org/package/@syncbridge/testing
+[downloads-image]: https://img.shields.io/npm/dm/@syncbridge/testing.svg
+[downloads-url]: https://npmjs.org/package/@syncbridge/testing
+[ci-test-image]: https://github.com/syncbridge-io/node-sdk/actions/workflows/test.yml/badge.svg
+[ci-test-url]: https://github.com/syncbridge-io/node-sdk/actions/workflows/test.yml
+[coveralls-image]: https://img.shields.io/coveralls/syncbridge-io/node-sdk/main.svg
+[coveralls-url]: https://coveralls.io/r/syncbridge-io/node-sdk
