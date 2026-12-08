@@ -22,15 +22,20 @@ this repository's local builds.
   docs in English.
 - **Commits**: Conventional Commits - `feat`, `fix`, `refactor`, `chore`,
   `dev`, `test`, `docs`, `style`, `perf`, with a scope when it helps
-  (`feat(common): ...`). They decide the versions. End each with the
-  `Co-Authored-By` line. Ask before pushing; push with `--follow-tags`.
+  (`feat(common): ...`). They decide the versions. No `Co-Authored-By`
+  line. Ask before pushing; push with `--follow-tags`.
 - **Public code**: everything here is read by module developers. Keep the
   READMEs right, and never commit secrets, internal addresses or notes
   about the private platform.
-- **Checks** before a commit: `npx tsc -b tsconfig-test.json --noEmit`,
-  `npx rman lint`, `npx rman check`, `npx mocha`.
-- **Builds** for the platform and the extensions: `npx rman build`
+- **pnpm** installs and publishes. Siblings take each other by
+  `workspace:` with an explicit range (`workspace:^2.32.0`); rman resolves
+  it when it publishes.
+- **Checks** before a commit: `pnpm test` (type check, then mocha),
+  `pnpm run lint`, `pnpm run check`.
+- **Builds** for the platform and the extensions: `pnpm run build`
   (plain tsc leaves `build/package.json` stale).
+- A handoff note between sessions goes to `.claude/local/handoff.md`
+  (git-ignored); a new session reads it first.
 - A peer dependency on a sibling (`@syncbridge/common`): on its new major,
   move the dependents' ranges by hand first (`version.dependentRanges:
   keep`).

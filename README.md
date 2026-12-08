@@ -25,10 +25,10 @@ The modules SyncBridge ships are open source too, and the best examples:
 ## Development
 
 ```bash
-npm ci
-npm run build   # rman build: every package into its build/
-npm test        # type check, then mocha
-npx rman lint
+pnpm install
+pnpm run build   # rman build: every package into its build/
+pnpm test        # type check, then mocha
+pnpm run lint
 ```
 
 Packages publish from their `build/` directory, never from the source tree.
