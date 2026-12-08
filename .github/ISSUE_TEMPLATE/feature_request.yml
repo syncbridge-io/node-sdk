@@ -1,0 +1,30 @@
+name: Feature request
+description: Something a module developer needs from the SDK
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - '@syncbridge/common'
+        - '@syncbridge/runtime'
+        - '@syncbridge/syncbuild (spm)'
+        - '@syncbridge/testing'
+        - '@syncbridge/plugin-api'
+        - '@syncbridge/pnpm-config'
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need
+      description: What your module has to do, and what stops it today
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could look
+      description: An API, a decorator or an spm command you have in mind, if any
