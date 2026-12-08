@@ -14,6 +14,11 @@ export abstract class BaseElement<
   static interfaces: string[];
   declare protected _context: BaseElement.Context;
   readonly name: string;
+  /**
+   * The name its user gave it in the profile (`label`), if any: an entry
+   * of a multiple slot's, shown in its place - its `name` a key
+   */
+  label?: string;
   logger?: ILogger;
   components: Record<string, ComponentBase> = {};
   /** The element's log channels by name; see `@LogChannel` */
@@ -24,6 +29,7 @@ export abstract class BaseElement<
     super(init);
     this.logger = init.logger;
     this.name = init.name;
+    this.label = init.label;
     this.values = init.values;
     this.on('error', err => this.logger?.error(err));
     this.on('values-updated', (properties: string[]) => {
@@ -253,6 +259,7 @@ export namespace BaseElement {
   export interface InitArgs extends Runnable.InitArgs {
     logger?: ILogger;
     name: string;
+    label?: string;
     values: Record<string, any>;
   }
 

@@ -34,6 +34,11 @@ export function UseComponent<T extends AppBase | ComponentBase>(
             `${String(propertyKey)}: variablesOf names "${name}", not a class of its oneOf (${names.join(', ') || 'none'})`,
           );
     }
+    /* A record of components: its type tells not what it takes */
+    if (options.multiple && !options.uri && !oneOf?.length)
+      throw new TypeError(
+        `${String(propertyKey)}: a multiple slot takes uri or oneOf - its property, a record, tells not what it takes`,
+      );
     let uri = options.uri ?? oneOf?.[0];
 
     if (!uri) {

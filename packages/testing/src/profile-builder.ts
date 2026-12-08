@@ -1,6 +1,7 @@
 import {
   AppBase,
   ComponentBase,
+  type ElementComponentMetadata,
   type ElementComponentMetadataRecord,
   ExtensionRegistry,
   type LogChannelMetadataRecord,
@@ -38,6 +39,21 @@ export type ComponentKeys<T> = {
   string;
 
 /**
+ * The names of T's multiple slots: its public properties holding a record
+ * of components by key
+ */
+export type ComponentRecordKeys<T> = {
+  [K in keyof T]-?: K extends 'components'
+    ? never
+    : NonNullable<T[K]> extends ComponentBase
+      ? never
+      : NonNullable<T[K]> extends Record<string, ComponentBase>
+        ? K
+        : never;
+}[keyof T] &
+  string;
+
+/**
  * The components a profile gives an element, by the name the class gives
  * them, each typed from the class it declares. Untyped for `any`.
  */
@@ -47,6 +63,14 @@ export type ComponentsOf<T> =
     : {
         [K in ComponentKeys<T>]?: ComponentSpec<
           Extract<NonNullable<T[K]>, ComponentBase>
+        >;
+      } & {
+        /* A multiple slot's entries, by their keys */
+        [K in ComponentRecordKeys<T>]?: Record<
+          string,
+          ComponentSpec<
+            Extract<NonNullable<T[K]>[keyof NonNullable<T[K]>], ComponentBase>
+          >
         >;
       };
 
@@ -70,12 +94,16 @@ export type ComponentSpec<C extends ComponentBase = ComponentBase> =
       values?: ValuesOf<C>;
       components?: ComponentsOf<C>;
       disabled?: boolean;
+      /** The name its user gives it */
+      label?: string;
     }
   | {
       use: Type<C> | MockComponent<C> | string;
       values?: Record<string, any>;
       components?: Record<string, ComponentSpec<any> | undefined>;
       disabled?: boolean;
+      /** The name its user gives it */
+      label?: string;
     };
 
 export interface ProfileOptions<T = AppBase> {
@@ -153,13 +181,34 @@ async function buildComponents(
         `${owner} has no component "${key}". It has: ${Object.keys(declared).join(', ') || 'none'}`,
       );
   const out: Record<string, ProfileComponent> = {};
+  /* Specs by a profile's component key: a multiple slot's by its entries' */
+  const specs: [
+    string,
+    ElementComponentMetadata,
+    Exclude<ComponentSpec<any>, false>,
+  ][] = [];
   for (const [key, decl] of Object.entries(declared)) {
-    let spec = given[key];
-    if (spec === undefined) {
-      if (!decl.required) continue;
-      spec = true;
+    const spec = given[key];
+    if (decl.multiple) {
+      if (spec === undefined || spec === false) continue;
+      if (typeof spec !== 'object' || isMockComponent(spec))
+        throw new TypeError(
+          `${owner}.${key} takes several components: give them by their keys, { bed1: ..., bed2: ... }`,
+        );
+      for (const [entry, s] of Object.entries(
+        spec as Record<string, ComponentSpec<any>>,
+      ))
+        if (s !== undefined && s !== false)
+          specs.push([entryKey(key, entry), decl, s]);
+      continue;
     }
-    if (spec === false) continue;
+    if (spec === undefined) {
+      if (decl.required) specs.push([key, decl, true]);
+      continue;
+    }
+    if (spec !== false) specs.push([key, decl, spec]);
+  }
+  for (const [key, decl, spec] of specs) {
     const obj: Exclude<
       ComponentSpec<any>,
       boolean | Type<ComponentBase> | MockComponent<any>
@@ -178,6 +227,7 @@ async function buildComponents(
       uri: componentUri,
       values: obj.values || {},
       ...(obj.disabled ? { disabled: true } : {}),
+      ...(obj.label ? { label: obj.label } : {}),
       ...(channelsOn
         ? { settings: { logs: { channels: allOn(reg.metadata.logChannels) } } }
         : {}),
@@ -191,6 +241,18 @@ async function buildComponents(
     } as ProfileComponent;
   }
   return out;
+}
+
+/**
+ * An entry's key in a profile's components, `beds[bed1]` - as common's
+ * slotEntryKey writes it, kept here for a common before it
+ */
+function entryKey(slot: string, entry: string): string {
+  if (!/^[A-Za-z0-9_-]+$/.test(entry))
+    throw new TypeError(
+      `"${entry}" cannot name an entry of "${slot}": letters, digits, "_" and "-" only`,
+    );
+  return `${slot}[${entry}]`;
 }
 
 /** Every channel of an element turned on */

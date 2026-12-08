@@ -2,6 +2,7 @@ import type {
   DashboardMetadataRecord,
   ElementComponentMetadataRecord,
 } from '../models/index.js';
+import { parseSlotKey } from '../utils/slot-entries.js';
 import { dashboardPath } from './limits.js';
 
 /** What an element's metadata gives of its dashboards and components */
@@ -53,8 +54,30 @@ export class DashboardVisibility {
     },
     filter: Filter,
   ) {
+    /* A multiple slot's: each of its entries' */
+    const entries = Object.keys(owner.components || {}).filter(k => {
+      const p = parseSlotKey(k);
+      return (
+        p.slot === include.component &&
+        p.entry !== undefined &&
+        owner.components![k].multiple
+      );
+    });
+    if (entries.length) {
+      for (const key of entries)
+        this._take(
+          owner,
+          ownerPath,
+          ownerDashboard,
+          { ...include, component: key },
+          filter,
+        );
+      return;
+    }
     const where = `Dashboard "${dashboardPath(ownerPath, ownerDashboard)}"`;
     const component = owner.components?.[include.component];
+    /* A multiple slot with no entry put in: nothing to take */
+    if (component?.multiple && !component.classUri) return;
     if (!component) {
       this.issues.push(
         `${where} includes widgets of "${include.component}", which is not its component`,
