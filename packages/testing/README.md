@@ -66,12 +66,17 @@ app that is unhealthy while its components connect gets
 - `components`: by the name the app gives them.
   - `true`: the declared class, with default values
   - a component class, or a mock
-  - `{ use?, values?, components?, disabled? }`
+  - `{ use?, values?, components?, disabled?, label? }`
   - `false`: left out
 
   A required component that is not given gets its declared class; an
   optional one is left out. A component the app declares only as an
   interface needs a class or a mock.
+
+  A `multiple` slot takes its entries by key, each as above:
+  `components: { beds: { bed1: true, bed2: { label: 'Bed 2', values: { port: 2576 } } } }`.
+  The keys are the test's own; SyncBridge makes them for a worker.
+  None is made for it unless given.
 
 Invalid values fail with the message SyncBridge would give.
 
