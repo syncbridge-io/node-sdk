@@ -310,4 +310,35 @@ describe('A multiple slot: several components, each by its key', () => {
     await AppFactory.updateApp(app, renamed);
     expect(app.beds[a.key].label).toBe('Bed 4');
   });
+
+  it("should keep the id its user gives each entry, one entry's alone, changed as it runs", async () => {
+    const twice = materializeMetadataSilent(
+      profile(MultiApp.uri, {
+        'beds[a]': { uri: MultiHl7Client.uri, identity: 'BED-03' },
+        'beds[b]': { uri: MultiHl7Client.uri, identity: 'BED-03' },
+      }),
+    );
+    expect(twice.result).toBe(false);
+    expect(twice.issues[0].message).toMatch(/given to "beds\[a\]" too/);
+    const empty = materializeMetadataSilent(
+      profile(MultiApp.uri, {
+        'beds[a]': { uri: MultiHl7Client.uri, identity: ' ' },
+      }),
+    );
+    expect(empty.result).toBe(false);
+    const p = profile(MultiApp.uri, {
+      'beds[a]': { uri: MultiHl7Client.uri, identity: 'BED-03' },
+      'beds[b]': { uri: MultiHl7Client.uri, identity: 'BED-04' },
+    });
+    const decoded = decodeProfileSilent(p);
+    expect((decoded as any).profile.components['beds[a]'].identity).toBe(
+      'BED-03',
+    );
+    const app = (await AppFactory.createApp(p)) as MultiApp;
+    expect(app.beds.a.identity).toBe('BED-03');
+    const changed = structuredClone(p);
+    changed.components!['beds[a]'].identity = 'BED-05';
+    await AppFactory.updateApp(app, changed);
+    expect(app.beds.a.identity).toBe('BED-05');
+  });
 });

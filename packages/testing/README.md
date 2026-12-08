@@ -66,7 +66,7 @@ app that is unhealthy while its components connect gets
 - `components`: by the name the app gives them.
   - `true`: the declared class, with default values
   - a component class, or a mock
-  - `{ use?, values?, components?, disabled?, label? }`
+  - `{ use?, values?, components?, disabled?, label?, identity? }`
   - `false`: left out
 
   A required component that is not given gets its declared class; an

@@ -96,6 +96,8 @@ export type ComponentSpec<C extends ComponentBase = ComponentBase> =
       disabled?: boolean;
       /** The name its user gives it */
       label?: string;
+      /** The id its user gives it, to match it by */
+      identity?: string;
     }
   | {
       use: Type<C> | MockComponent<C> | string;
@@ -104,6 +106,8 @@ export type ComponentSpec<C extends ComponentBase = ComponentBase> =
       disabled?: boolean;
       /** The name its user gives it */
       label?: string;
+      /** The id its user gives it, to match it by */
+      identity?: string;
     };
 
 export interface ProfileOptions<T = AppBase> {
@@ -228,6 +232,7 @@ async function buildComponents(
       values: obj.values || {},
       ...(obj.disabled ? { disabled: true } : {}),
       ...(obj.label ? { label: obj.label } : {}),
+      ...(obj.identity ? { identity: obj.identity } : {}),
       ...(channelsOn
         ? { settings: { logs: { channels: allOn(reg.metadata.logChannels) } } }
         : {}),

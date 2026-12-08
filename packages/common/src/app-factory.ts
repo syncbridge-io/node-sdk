@@ -391,6 +391,7 @@ export namespace AppFactory {
                 parent: owner,
                 name: key,
                 label: newChildProfile.label,
+                identity: newChildProfile.identity,
                 path: componentPath,
                 values,
               }) as any;
@@ -403,6 +404,7 @@ export namespace AppFactory {
               } else if (propertyKey) owner[propertyKey] = componentInstance;
             } else {
               componentInstance.label = newChildProfile.label;
+              componentInstance.identity = newChildProfile.identity;
               componentInstance.values = {};
               _patchValues(
                 ctx,
@@ -429,6 +431,9 @@ export namespace AppFactory {
               component: componentPath,
               ...(newChildProfile.label
                 ? { label: newChildProfile.label }
+                : {}),
+              ...(newChildProfile.identity
+                ? { identity: newChildProfile.identity }
                 : {}),
             });
             if (newChildProfile.settings?.logs?.level) {
