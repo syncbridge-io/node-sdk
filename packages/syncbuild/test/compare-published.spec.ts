@@ -175,6 +175,29 @@ describe('A version compared with the last published one', () => {
     ]);
   });
 
+  it('should refuse a slot turned multiple, or single, in a version not a major', () => {
+    const before = [
+      app({
+        components: {
+          bed: { interfaceUri: 'p:Io' },
+          beds: { interfaceUri: 'p:Io', multiple: true },
+        },
+      }),
+    ];
+    const now = [
+      app({
+        components: {
+          bedList: { interfaceUri: 'p:Io', multiple: true, formerly: ['bed'] },
+          beds: { interfaceUri: 'p:Io' },
+        },
+      }),
+    ];
+    expect(compareMetadata(before, now, { major: false }).errors).toEqual([
+      'Gw.bedList: now takes several components, by key - a worker written before is moved by migrateProfile',
+      'Gw.beds: now takes one component, not several - a worker written before is moved by migrateProfile',
+    ]);
+  });
+
   it('should tell a major version, a 0.x minor as one', () => {
     expect(isMajorChange('1.4.2', '2.0.0')).toBe(true);
     expect(isMajorChange('1.4.2', '1.5.0')).toBe(false);

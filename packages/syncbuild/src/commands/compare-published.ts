@@ -119,8 +119,15 @@ function compareSlots(
   const taken = new Set<string>();
   for (const [slot, def] of Object.entries(now || {})) {
     const was = before?.[slot] ? slot : def.formerly?.find(n => before?.[n]);
-    if (was) taken.add(was);
-    else if (def.required)
+    if (was) {
+      taken.add(was);
+      /* One component, or several by key: a worker's profile keeps them
+       * so apart - its migrateProfile moves them */
+      if (!!before![was].multiple !== !!def.multiple)
+        breaking(
+          `${at}.${slot}: ${def.multiple ? 'now takes several components, by key' : 'now takes one component, not several'} - a worker written before is moved by migrateProfile`,
+        );
+    } else if (def.required)
       breaking(
         `${at}.${slot}: a component newly required - a worker written before has none`,
       );
