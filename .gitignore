@@ -6,6 +6,7 @@ packages/*/dist
 
 # Build output
 build/
+packages/*/build
 packages/*/.spm
 packages/*/tmp-*
 packages/*/coverage
