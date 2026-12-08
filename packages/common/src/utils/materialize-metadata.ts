@@ -207,6 +207,8 @@ function _materializeEntries(
 ) {
   const keys = Object.keys(profile?.components || {});
   let entries = 0;
+  /* Each entry's id its user gives it: one entry's alone */
+  const identities = new Map<string, string>();
   for (const key of keys) {
     if (key === slot) {
       /* As written for a version of one component here: left as it is, for
@@ -227,6 +229,17 @@ function _materializeEntries(
         );
       const profileComponent = profile!.components![key];
       if (!profileComponent) return;
+      const identity = profileComponent.identity;
+      if (identity !== undefined && identity !== null) {
+        if (typeof identity !== 'string' || !identity.trim())
+          throw new SbValidationError(`"identity" is text, not empty`);
+        const other = identities.get(identity);
+        if (other)
+          throw new SbValidationError(
+            `ID "${identity}" is given to "${other}" too: an entry's own alone`,
+          );
+        identities.set(identity, key);
+      }
       if (!profileComponent.disabled) entries++;
       out[key] = _materializeComponent(
         stackExecutor,

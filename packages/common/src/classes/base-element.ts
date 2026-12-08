@@ -19,6 +19,11 @@ export abstract class BaseElement<
    * of a multiple slot's, shown in its place - its `name` a key
    */
   label?: string;
+  /**
+   * The id its user gave it in the profile (`identity`), if any, to match it
+   * by; it may change - read it when matching, not once
+   */
+  identity?: string;
   logger?: ILogger;
   components: Record<string, ComponentBase> = {};
   /** The element's log channels by name; see `@LogChannel` */
@@ -30,6 +35,7 @@ export abstract class BaseElement<
     this.logger = init.logger;
     this.name = init.name;
     this.label = init.label;
+    this.identity = init.identity;
     this.values = init.values;
     this.on('error', err => this.logger?.error(err));
     this.on('values-updated', (properties: string[]) => {
@@ -260,6 +266,7 @@ export namespace BaseElement {
     logger?: ILogger;
     name: string;
     label?: string;
+    identity?: string;
     values: Record<string, any>;
   }
 

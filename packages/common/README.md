@@ -143,15 +143,18 @@ nothing. Each component is an entry. Its user adds a device and may name
 it (`label`: "Bed 3"); the entry's key is made as it is added, short and
 random, and never shown. A profile keeps the entry as `<slot>[<key>]`, and
 the property holds the entries by key, an empty record when there are
-none. Each one's `label` is the name its user gave it. Required, the slot
-takes one entry at least.
+none. Each one's `label` is the name its user gave it, and `identity` an id
+its user gives it to match it by - a device's own id, one entry's alone in
+the slot. The user may change both; the key never changes. Read `identity`
+when matching, not once at start. Required, the slot takes one entry at
+least.
 
 ```ts
 @App.UseComponent({ uri: HL7Client.uri, multiple: true, required: true })
 declare readonly beds: Record<string, HL7Client>;
 
-// profile: { components: { 'beds[k3f9a2xq]': { uri, label: 'Bed 3', values }, ... } }
-for (const client of Object.values(this.beds)) this.logger?.info(client.label);
+// profile: { components: { 'beds[k3f9a2xq]': { uri, label: 'Bed 3', identity: 'BED-03', values }, ... } }
+const client = Object.values(this.beds).find(c => c.identity === msg.bedId);
 ```
 
 Each entry is a component of its own: its path (`beds[bed1]`), its logs
