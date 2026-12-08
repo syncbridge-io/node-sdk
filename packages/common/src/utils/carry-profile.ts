@@ -5,6 +5,7 @@ import {
   ElementComponentMetadataRecord,
   Profile,
   ProfileComponent,
+  ProfileComponentRecord,
   VariableMetadataRecord,
   VariableType,
 } from '../models/index.js';
@@ -15,6 +16,7 @@ import type {
 import { ExtensionRegistry } from '../registry/extension-registry.js';
 import { SECRET_PREFIX } from './encrypt-helpers.js';
 import { ProfileEditor } from './profile-editor.js';
+import { parseSlotKey, slotEntryKey } from './slot-entries.js';
 import { slotClassVariables } from './slot-variables.js';
 import { hasValueRef } from './value-refs.js';
 
@@ -171,7 +173,12 @@ function carrySlots(
   const components = element.components;
   if (!slots || !components) return;
   for (const [slot, def] of Object.entries(slots)) {
-    if (components[slot] || !def.formerly) continue;
+    if (!def.formerly) continue;
+    if (def.multiple) {
+      carryEntries(components, slot, def.formerly, slots, at, changes);
+      continue;
+    }
+    if (components[slot]) continue;
     const old = def.formerly.find(n => components[n] && !(n in slots));
     if (!old) continue;
     components[slot] = components[old];
@@ -184,6 +191,55 @@ function carrySlots(
       message: `Component "${old}" renamed "${slot}"`,
     });
   }
+}
+
+/**
+ * A multiple slot renamed: the entries of a former name moved to the new,
+ * by their keys, if it has none
+ */
+function carryEntries(
+  components: ProfileComponentRecord,
+  slot: string,
+  formerly: string[],
+  slots: ElementComponentMetadataRecord,
+  at: string,
+  changes: ProfileCarryChange[],
+) {
+  const entriesOf = (name: string) =>
+    Object.keys(components).filter(k => {
+      const p = parseSlotKey(k);
+      return p.slot === name && p.entry !== undefined;
+    });
+  if (entriesOf(slot).length) return;
+  const old = formerly.find(n => !(n in slots) && entriesOf(n).length);
+  if (!old) return;
+  for (const key of entriesOf(old)) {
+    const to = slotEntryKey(slot, parseSlotKey(key).entry!);
+    components[to] = components[key];
+    delete components[key];
+    changes.push({
+      kind: 'component',
+      location: `${at}components/${to}`,
+      from: key,
+      to,
+      message: `Component "${key}" renamed "${to}"`,
+    });
+  }
+}
+
+/**
+ * The slot a key of a profile's `components` is in: its own, or for an
+ * entry of a multiple slot, that slot's
+ */
+function slotOf(
+  slots: ElementComponentMetadataRecord | undefined,
+  key: string,
+): ElementComponentMetadata | undefined {
+  if (!slots) return;
+  const { slot, entry } = parseSlotKey(key);
+  if (entry === undefined) return slots[key];
+  const def = slots[slot];
+  return def?.multiple ? def : slots[key];
 }
 
 /**
@@ -202,7 +258,7 @@ function carryComponents(
   if (!element.components) return;
   for (const slot of slotsOf(element, slots)) {
     const component = element.components[slot];
-    const def: ElementComponentMetadata | undefined = slots?.[slot];
+    const def = slotOf(slots, slot);
     if (!component?.uri) continue;
     const where = `${at}components/${slot}/`;
     let reg = findComponent(component.uri);
@@ -252,7 +308,17 @@ function slotsOf(
   slots: ElementComponentMetadataRecord | undefined,
 ): string[] {
   const held = Object.keys(element.components || {});
-  const declared = Object.keys(slots || {}).filter(n => held.includes(n));
+  const declared: string[] = [];
+  for (const [name, def] of Object.entries(slots || {})) {
+    if (def.multiple)
+      declared.push(
+        ...held.filter(k => {
+          const p = parseSlotKey(k);
+          return p.slot === name && p.entry !== undefined;
+        }),
+      );
+    else if (held.includes(name)) declared.push(name);
+  }
   return [...declared, ...held.filter(n => !declared.includes(n))];
 }
 

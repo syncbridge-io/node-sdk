@@ -1,3 +1,4 @@
+import 'reflect-metadata';
 import { clone } from '@jsopen/objects';
 import equal from 'fast-deep-equal';
 import { AppBase } from './classes/app-base.js';
@@ -6,7 +7,7 @@ import { DASHBOARD_CONTEXT } from './classes/dashboard-base.js';
 import { LogChannelWriter } from './classes/log-channel-writer.js';
 import { SbError, SbValidationError } from './classes/sb-error.js';
 import { StackExecutor } from './classes/stack-executor.js';
-import { DASHBOARD_CLASSES } from './constants.js';
+import { CLASS_METADATA, DASHBOARD_CLASSES } from './constants.js';
 import type { DashboardCounters } from './dashboard/counters.js';
 import { DashboardVisibility } from './dashboard/includes.js';
 import { dashboardPath } from './dashboard/limits.js';
@@ -20,6 +21,7 @@ import type { ILogger, PacketCapture } from './interfaces/index.js';
 import {
   AppMetadata,
   type DashboardMetadataRecord,
+  ElementComponentMetadata,
   ElementComponentMetadataRecord,
   type LogChannelMetadataRecord,
   type LogChannelSettingsRecord,
@@ -30,6 +32,7 @@ import {
 import { initializeModelsDocument } from './models-document.js';
 import { ExtensionRegistry } from './registry/extension-registry.js';
 import { decodeProfileSilent } from './utils/decode-profile.js';
+import { parseSlotKey } from './utils/slot-entries.js';
 
 export namespace AppFactory {
   export const METADATA_KEY = Symbol('METADATA');
@@ -353,6 +356,12 @@ export namespace AppFactory {
     if (!newMetadataComponents) return true;
 
     owner.components = owner.components || {};
+    /* A multiple slot's property: a record of its entries, though none is
+     * put in - its class's slots tell it */
+    const slots: ElementComponentMetadataRecord | undefined =
+      Reflect.getMetadata(CLASS_METADATA, owner.constructor)?.components;
+    for (const slot of Object.values<ElementComponentMetadata>(slots || {}))
+      if (slot.multiple && slot.propertyKey) owner[slot.propertyKey] ??= {};
     // Stack: components
     return await stackExecutor.executeAsync('components', async () => {
       for (const [key, newChildMetadata] of Object.entries(
@@ -381,13 +390,19 @@ export namespace AppFactory {
                 app: app,
                 parent: owner,
                 name: key,
+                label: newChildProfile.label,
                 path: componentPath,
                 values,
               }) as any;
               owner.components[key] = componentInstance;
-              if (newChildMetadata.propertyKey)
-                owner[newChildMetadata.propertyKey] = componentInstance;
+              const { propertyKey, multiple } = newChildMetadata;
+              /* An entry of a multiple slot: in its record, by its key */
+              const entry = multiple ? parseSlotKey(key).entry : undefined;
+              if (propertyKey && entry) {
+                (owner[propertyKey] ??= {})[entry] = componentInstance;
+              } else if (propertyKey) owner[propertyKey] = componentInstance;
             } else {
+              componentInstance.label = newChildProfile.label;
               componentInstance.values = {};
               _patchValues(
                 ctx,
@@ -412,6 +427,9 @@ export namespace AppFactory {
             /** Create the child logger */
             componentInstance.logger = owner.logger?.child({
               component: componentPath,
+              ...(newChildProfile.label
+                ? { label: newChildProfile.label }
+                : {}),
             });
             if (newChildProfile.settings?.logs?.level) {
               componentInstance.logger!.level =

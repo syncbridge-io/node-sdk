@@ -85,6 +85,13 @@ export class ElementComponentMetadata {
   declare required?: boolean;
 
   @ApiField({
+    label: 'Multiple',
+    description:
+      "The slot takes several components, each an entry kept by its key: a profile's `components` holds them as `<slot>[<key>]` (`hl7Clients[bed1]`), its property a record of them by key. Required, it takes one at least",
+  })
+  declare multiple?: boolean;
+
+  @ApiField({
     label: 'Variables',
     description: 'Variables to be overridden',
   })

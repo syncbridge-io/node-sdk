@@ -136,6 +136,36 @@ The app tells which it was given (`this.hl7 instanceof HL7Server`). Where
 the kinds do share what the app uses, an abstract base they both extend
 serves better: one slot typed by it, no branching.
 
+A slot may take several components of one kind, as many as a worker is
+set up with - an HL7 client for each bed - with `multiple: true`. Give it
+`uri` or `oneOf`, since its property is a record and its type tells
+nothing. Each component is an entry. Its user adds a device and may name
+it (`label`: "Bed 3"); the entry's key is made as it is added, short and
+random, and never shown. A profile keeps the entry as `<slot>[<key>]`, and
+the property holds the entries by key, an empty record when there are
+none. Each one's `label` is the name its user gave it. Required, the slot
+takes one entry at least.
+
+```ts
+@App.UseComponent({ uri: HL7Client.uri, multiple: true, required: true })
+declare readonly beds: Record<string, HL7Client>;
+
+// profile: { components: { 'beds[k3f9a2xq]': { uri, label: 'Bed 3', values }, ... } }
+for (const client of Object.values(this.beds)) this.logger?.info(client.label);
+```
+
+Each entry is a component of its own: its path (`beds[bed1]`), its logs
+and its dashboards. A dashboard's `include` that names the slot takes
+every entry. An entry added or removed while the worker runs is applied
+when the worker restarts. `ProfileEditor.addEntry('components/beds', uri,
+{ label })` adds one, its key made (`newSlotEntryKey`); `slotEntryKey` and
+`parseSlotKey` write and read such keys. A key is letters, digits, `_` and
+`-`. A module using `multiple` needs `@syncbridge/common`
+2.34.0 or later. Turning a slot into a multiple one, or back, is a
+breaking change: move the profiles in `migrateProfile`, with
+`ProfileEditor.move('components/hl7', 'components/beds[bed1]')` - a key
+of your own is fine there.
+
 A slot may give the class put in it other defaults for its settings:
 `variables` for every class, `variablesOf` for one class of its `oneOf`
 alone, by the class's name. A setting the chosen class does not define

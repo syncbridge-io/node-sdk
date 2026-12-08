@@ -42,6 +42,13 @@ export class ProfileComponent {
   declare uri: string;
 
   @ApiField({
+    label: 'Label',
+    description:
+      'The name its user gives it, shown in its place: an entry of a multiple slot\'s ("Bed 3"), its key kept apart and never shown',
+  })
+  declare label?: string;
+
+  @ApiField({
     label: 'Written with',
     description:
       "The version of its component its values were last written with: the engine's to set, on every save - what a migration starts from",

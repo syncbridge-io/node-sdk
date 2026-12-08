@@ -12,6 +12,7 @@ import {
   VariableType,
 } from '../models/index.js';
 import { ExtensionRegistry } from '../registry/extension-registry.js';
+import { parseSlotKey } from './slot-entries.js';
 import { slotInterfaces, slotTakes } from './slot-interfaces.js';
 import { slotClassVariables } from './slot-variables.js';
 
@@ -135,9 +136,19 @@ function _materializeComponents(
     componentName,
     metadataComponent,
   ] of Object.entries<ElementComponentMetadata>(srcMetadata)) {
+    if (metadataComponent.multiple) {
+      _materializeEntries(
+        stackExecutor,
+        out,
+        componentName,
+        metadataComponent,
+        profile,
+        options,
+      );
+      continue;
+    }
     stackExecutor.execute(componentName, () => {
       /** Check if component defined in profile */
-      let materializedComponent: ElementComponentMetadata;
       const profileComponent = profile?.components?.[componentName];
       if (!profileComponent) {
         if (!options?.returnUndefinedComponentsAsAbstract) {
@@ -148,93 +159,176 @@ function _materializeComponents(
             );
           return;
         }
-        materializedComponent = {
-          interfaceUri: metadataComponent.interfaceUri,
-          ...(metadataComponent.oneOf
-            ? { oneOf: metadataComponent.oneOf }
-            : {}),
-          ...(metadataComponent.label !== undefined
-            ? { label: metadataComponent.label }
-            : {}),
-          description: metadataComponent.description,
-          required: metadataComponent.required,
-        } satisfies ElementComponentMetadata;
-        out[componentName] = materializedComponent;
+        out[componentName] = _abstractSlot(metadataComponent);
       } else {
-        /** istanbul ignore next */
-        if (!profileComponent.uri)
-          throw new SbValidationError(`"uri" property required`);
-        const version = options?.componentVersion?.(profileComponent.uri);
-        const reg =
-          (version &&
-            ExtensionRegistry.findComponent(profileComponent.uri, version)) ||
-          ExtensionRegistry.getComponent(profileComponent.uri);
-        if (
-          !slotTakes(
-            metadataComponent,
-            profileComponent.uri,
-            reg.metadata.interfaces,
-          )
-        )
-          throw new SbValidationError(
-            `Selected component "${profileComponent.uri}" do not implement ${slotInterfaces(metadataComponent).join(' or ')}.`,
-          );
-        if (profileComponent.disabled && metadataComponent.required) {
-          throw new SbValidationError(
-            `Component "${componentName}" is disabled but it is required.`,
-          );
-        }
-        materializedComponent = {
-          classUri: profileComponent.uri,
-          version: reg.version,
-          ...omit(metadataComponent, [
-            'classUri',
-            'variables',
-            'variablesOf',
-            'version',
-          ]),
-        };
-        /* Its class's settings, as the slot overrides them for it */
-        materializedComponent.variables = slotClassVariables(
+        out[componentName] = _materializeComponent(
+          stackExecutor,
+          componentName,
           metadataComponent,
-          profileComponent.uri,
-          reg.metadata.variables,
-          reg.metadata.interfaces,
+          profileComponent,
+          options,
         );
-        materializedComponent.variables = sortVariables(
-          materializedComponent.variables,
-        );
-        if (reg.metadata.logChannels)
-          materializedComponent.logChannels = clone(reg.metadata.logChannels, {
-            deep: 'full',
-          });
-        if (reg.metadata.dashboards)
-          materializedComponent.dashboards = clone(reg.metadata.dashboards, {
-            deep: 'full',
-          });
-        out[componentName] = materializedComponent;
-        /** Remove ignored variables */
-        for (const [k, variable] of Object.entries<VariableMetadata>(
-          materializedComponent.variables!,
-        )) {
-          if (variable.ignored && options?.removeIgnoredVariables)
-            delete materializedComponent.variables![k];
-        }
-
-        if (reg.metadata.components) {
-          stackExecutor.execute('components', () => {
-            materializedComponent.components = _materializeComponents(
-              stackExecutor,
-              reg.metadata.components!,
-              profileComponent,
-              options,
-            );
-          });
-        }
       }
     });
   }
   return out;
+}
+
+/**
+ * A slot no component is put in, as it is: what it takes. A `multiple`
+ * slot is so with its entries, for a new one to be put in it.
+ */
+function _abstractSlot(
+  metadataComponent: ElementComponentMetadata,
+): ElementComponentMetadata {
+  return {
+    interfaceUri: metadataComponent.interfaceUri,
+    ...(metadataComponent.oneOf ? { oneOf: metadataComponent.oneOf } : {}),
+    ...(metadataComponent.multiple ? { multiple: true } : {}),
+    ...(metadataComponent.label !== undefined
+      ? { label: metadataComponent.label }
+      : {}),
+    description: metadataComponent.description,
+    required: metadataComponent.required,
+  } satisfies ElementComponentMetadata;
+}
+
+/**
+ * The entries of a `multiple` slot, each materialized as a slot's component
+ * by its key: `hl7Clients[bed1]`
+ */
+function _materializeEntries(
+  stackExecutor: StackExecutor,
+  out: ElementComponentMetadataRecord,
+  slot: string,
+  metadataComponent: ElementComponentMetadata,
+  profile: Profile | ProfileComponent | undefined,
+  options: MaterializeOptions | undefined,
+) {
+  const keys = Object.keys(profile?.components || {});
+  let entries = 0;
+  for (const key of keys) {
+    if (key === slot) {
+      /* As written for a version of one component here: left as it is, for
+       * the module's migrateProfile to move into an entry */
+      if (options?.returnUndefinedComponentsAsAbstract) continue;
+      stackExecutor.execute(key, () => {
+        throw new SbValidationError(
+          `"${slot}" takes several components, each by its key: "${slot}[<key>]"`,
+        );
+      });
+      continue;
+    }
+    if (!key.startsWith(slot + '[')) continue;
+    stackExecutor.execute(key, () => {
+      if (parseSlotKey(key).slot !== slot)
+        throw new SbValidationError(
+          `"${key}" names no entry of "${slot}": its key is of letters, digits, "_" and "-" only`,
+        );
+      const profileComponent = profile!.components![key];
+      if (!profileComponent) return;
+      if (!profileComponent.disabled) entries++;
+      out[key] = _materializeComponent(
+        stackExecutor,
+        key,
+        metadataComponent,
+        profileComponent,
+        options,
+      );
+    });
+  }
+  if (options?.returnUndefinedComponentsAsAbstract) {
+    out[slot] = _abstractSlot(metadataComponent);
+    return;
+  }
+  if (!entries && metadataComponent.required)
+    stackExecutor.execute(slot, () => {
+      throw new SbValidationError(
+        `Component "${slot}" should be configured: one at least`,
+        { rule: 'required' },
+      );
+    });
+}
+
+/** A component put in a slot, materialized: its class's metadata */
+function _materializeComponent(
+  stackExecutor: StackExecutor,
+  componentName: string,
+  metadataComponent: ElementComponentMetadata,
+  profileComponent: ProfileComponent,
+  options: MaterializeOptions | undefined,
+): ElementComponentMetadata {
+  /** istanbul ignore next */
+  if (!profileComponent.uri)
+    throw new SbValidationError(`"uri" property required`);
+  const version = options?.componentVersion?.(profileComponent.uri);
+  const reg =
+    (version &&
+      ExtensionRegistry.findComponent(profileComponent.uri, version)) ||
+    ExtensionRegistry.getComponent(profileComponent.uri);
+  if (
+    !slotTakes(metadataComponent, profileComponent.uri, reg.metadata.interfaces)
+  )
+    throw new SbValidationError(
+      `Selected component "${profileComponent.uri}" do not implement ${slotInterfaces(metadataComponent).join(' or ')}.`,
+    );
+  /* A multiple slot required takes one at least: an entry may be disabled */
+  if (
+    profileComponent.disabled &&
+    metadataComponent.required &&
+    !metadataComponent.multiple
+  ) {
+    throw new SbValidationError(
+      `Component "${componentName}" is disabled but it is required.`,
+    );
+  }
+  const materializedComponent: ElementComponentMetadata = {
+    classUri: profileComponent.uri,
+    version: reg.version,
+    ...omit(metadataComponent, [
+      'classUri',
+      'variables',
+      'variablesOf',
+      'version',
+    ]),
+  };
+  /* Its class's settings, as the slot overrides them for it */
+  materializedComponent.variables = slotClassVariables(
+    metadataComponent,
+    profileComponent.uri,
+    reg.metadata.variables,
+    reg.metadata.interfaces,
+  );
+  materializedComponent.variables = sortVariables(
+    materializedComponent.variables,
+  );
+  if (reg.metadata.logChannels)
+    materializedComponent.logChannels = clone(reg.metadata.logChannels, {
+      deep: 'full',
+    });
+  if (reg.metadata.dashboards)
+    materializedComponent.dashboards = clone(reg.metadata.dashboards, {
+      deep: 'full',
+    });
+  /** Remove ignored variables */
+  for (const [k, variable] of Object.entries<VariableMetadata>(
+    materializedComponent.variables!,
+  )) {
+    if (variable.ignored && options?.removeIgnoredVariables)
+      delete materializedComponent.variables![k];
+  }
+
+  if (reg.metadata.components) {
+    stackExecutor.execute('components', () => {
+      materializedComponent.components = _materializeComponents(
+        stackExecutor,
+        reg.metadata.components!,
+        profileComponent,
+        options,
+      );
+    });
+  }
+  return materializedComponent;
 }
 
 function sortVariables(
