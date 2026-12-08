@@ -7,7 +7,7 @@ process.env.NODE_ENV = 'test';
 module.exports = {
   require: ['@swc-node/register/esm-register'],
   extension: ['ts'],
-  spec: './**/*.*spec.ts',
+  spec: './packages/*/test/**/*.*spec.ts',
   ignore: ['**/node_modules/**'],
   timeout: 30000,
   rootHooks: {
