@@ -8,8 +8,7 @@ on:
         type: boolean
         default: false
 
-  # The version is decided from Conventional Commits in the release job:
-  # every push to main may release
+  # A push to main releases
   push:
     branches:
       - main
@@ -20,26 +19,58 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Tells whether the commit came through a pull request, and from which branch
+  source:
+    uses: panates/github-actions/.github/workflows/pr-source.yaml@v3
+    permissions:
+      contents: read
+      pull-requests: read
+
+  # A commit merged from dev was tested on dev and is not tested again
   test:
+    needs: source
     if: >
       !contains(github.event.head_commit.message, 'no-release') &&
-      !(github.event_name == 'workflow_dispatch' && inputs.skip-tests)
+      (
+        (github.event_name == 'workflow_dispatch' && github.event.inputs.skip-tests != 'true') ||
+        (
+          github.event_name == 'push' &&
+          !contains(github.event.head_commit.message, 'no-test') &&
+          needs.source.outputs.head-ref != 'dev'
+        )
+      )
+    permissions:
+      contents: read
     uses: ./.github/workflows/test.yml
 
-  release:
-    needs: [test]
-    # `always()` because `needs` alone would block this whenever `test` is
-    # skipped - a manual run with skip-tests
+  # Sends the released code's coverage to Coveralls under main: the report of dev's test run of the
+  # merged commit, or of this run's own test job. It only warns when it finds no report.
+  coverage:
+    needs: [source, test]
     if: >
       always() && !cancelled() &&
+      needs.source.result == 'success' &&
+      (needs.test.result == 'success' ||
+       (needs.test.result == 'skipped' && needs.source.outputs.head-ref == 'dev'))
+    uses: panates/github-actions/.github/workflows/coverage-publish.yaml@v3
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    with:
+      pr-number: ${{ needs.source.outputs.head-ref == 'dev' && needs.source.outputs.pr-number || '' }}
+
+  release:
+    needs: [source, test]
+    # always(): a skipped test job (merged from dev, or no-test) still releases
+    if: >
+      always() && !cancelled() &&
+      needs.source.result == 'success' &&
       (needs.test.result == 'success' || needs.test.result == 'skipped') &&
       !contains(github.event.head_commit.message, 'no-release')
     uses: panates/github-actions/.github/workflows/node-release.yaml@v3
-    # Declared on the calling job: what governs a reusable workflow's
-    # permissions. id-token: npm Trusted Publishing (OIDC) - the
-    # @syncbridge/* packages are registered for syncbridge-io/node-sdk and
-    # this workflow (release.yml), so no NPM_TOKEN; the repository is public,
-    # so each version carries its provenance
+    # The version bump, the tag, the GitHub Release and the merge back into dev write to the repository
     permissions:
-      id-token: write
       contents: write
+      # node-release.yaml asks for it in every repository; npm Trusted Publishing (OIDC) uses it, no NPM_TOKEN
+      id-token: write
