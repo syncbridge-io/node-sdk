@@ -22,9 +22,9 @@
     "node-events-async": "^1.5.2",
     "reflect-metadata": "^0.2.2",
     "semver": "^7.8.6",
-    "ts-gems": "^4.0.4",
+    "ts-gems": "^4.0.6",
     "tslib": "^2.9.1",
-    "valgen": "^7.0.8"
+    "valgen": "^7.0.15"
   },
   "peerDependencies": {
     "@opra/common": ">=1.17.1 <2"
