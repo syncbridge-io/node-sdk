@@ -59,7 +59,7 @@ export namespace AppFactory {
     app: AppBase;
     profile: Profile;
     options?: AppOptions;
-    valueUpdates?: Map<AppBase | ComponentBase, Record<string, any>>;
+    valueUpdates?: Map<AppBase | ComponentBase, string[]>;
     /** Which of its components' widgets the app shows */
     dashboardVisibility?: DashboardVisibility;
   }

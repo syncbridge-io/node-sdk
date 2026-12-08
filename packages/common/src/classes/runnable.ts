@@ -1,5 +1,5 @@
 import { clearTimeout } from 'node:timers';
-import { AsyncEventEmitter, type EventMap } from 'node-events-async';
+import { AsyncEventEmitter } from 'node-events-async';
 import { NODE_ENV, noOp } from '../constants.js';
 import { ServiceStatus } from '../models/index.js';
 import { SbError } from './sb-error.js';
@@ -7,9 +7,15 @@ import { SbError } from './sb-error.js';
 /**
  *
  */
+/*
+ * The emitter is not typed by T: an element emits and listens to events
+ * its map does not name, and modules do so too (node-events-async 2 would
+ * refuse them). T tells what the class emits.
+ */
 export abstract class Runnable<
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   T extends Runnable.Events = Runnable.Events,
-> extends AsyncEventEmitter<EventMap<T>> {
+> extends AsyncEventEmitter {
   protected _context: Runnable.Context;
   private _startAbortController?: AbortController;
 
