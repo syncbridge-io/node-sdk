@@ -1,22 +1,32 @@
-# compiled output
-/node_modules
-**/node_modules
+# Dependencies
+node_modules
 # A test fixture's dependency, linked as npm would install it
 !packages/testing/test/_fixtures/demo-ext/node_modules
 packages/*/dist
-packages/*/build
+
+# Build output
+build/
 packages/*/.spm
 packages/*/tmp-*
 packages/*/coverage
 *.tsbuildinfo
-*.log
 junit.xml
-.claude
+
+# Claude Code: .claude/settings.json is shared and committed, these are local
+# (.claude/local/ holds the handoff note between sessions)
+.claude/settings.local.json
+.claude/worktrees/
+.claude/local/
 graphify-out
 
-# environment variables
+# Environment variables: only an example file is committed
 .env
 .env.*
+!.env.example
+
+# Logs
+logs
+*.log
 
 # OS
 .DS_Store
@@ -27,6 +37,16 @@ graphify-out
 
 # IDEs and editors
 /.idea
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# IDE - VSCode
 .vscode/*
 !.vscode/settings.json
 !.vscode/extensions.json
+!.vscode/tasks.json
+!.vscode/launch.json

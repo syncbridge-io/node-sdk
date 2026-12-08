@@ -1,9 +1,32 @@
+/node_modules
+/build
 /coverage
 /.idea
+/.DS_Store
+/.nyc_output
 /.github
+/.claude
+/graphify-out
 **/*.md
-.claude
-graphify-out
 
+# pnpm writes the lockfile in its own layout, which prettier would rewrite on every format
+pnpm-lock.yaml
+
+# IDEs and editors
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Each package's dependencies and build output too
 node_modules
 build
