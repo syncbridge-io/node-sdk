@@ -15,14 +15,19 @@
   },
   "scripts": {
     "build": "rman build",
-    "test": "tsc -b tsconfig-test.json --noEmit && mocha",
-    "precover": "rman clean",
-    "citest": "c8 mocha"
+    "pretest": "tsc -b tsconfig-test.json --noEmit",
+    "test": "mocha",
+    "citest": "c8 mocha",
+    "precitest": "rman clean",
+    "lint": "rman lint",
+    "check": "rman check",
+    "format": "rman format"
   },
   "devDependencies": {
     "@opra/common": "^1.35.1",
     "@panates/eslint-config": "^2.4.0",
     "@panates/eslint-config-ts": "^2.4.0",
+    "@panates/prettier-config": "^1.1.1",
     "@panates/rman-preset": "^2.3.2",
     "@panates/tsconfig": "^2.1.8",
     "@swc-node/register": "^1.12.1",
