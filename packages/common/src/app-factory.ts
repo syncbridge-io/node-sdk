@@ -1,12 +1,18 @@
+import 'reflect-metadata';
 import { clone } from '@jsopen/objects';
 import equal from 'fast-deep-equal';
 import { AppBase } from './classes/app-base.js';
 import { ComponentBase } from './classes/component-base.js';
+import {
+  attachComponent,
+  detachComponent,
+  isInitialized,
+} from './classes/component-links.js';
 import { DASHBOARD_CONTEXT } from './classes/dashboard-base.js';
 import { LogChannelWriter } from './classes/log-channel-writer.js';
 import { SbError, SbValidationError } from './classes/sb-error.js';
 import { StackExecutor } from './classes/stack-executor.js';
-import { DASHBOARD_CLASSES } from './constants.js';
+import { CLASS_METADATA, DASHBOARD_CLASSES, noOp } from './constants.js';
 import type { DashboardCounters } from './dashboard/counters.js';
 import { DashboardVisibility } from './dashboard/includes.js';
 import { dashboardPath } from './dashboard/limits.js';
@@ -20,16 +26,20 @@ import type { ILogger, PacketCapture } from './interfaces/index.js';
 import {
   AppMetadata,
   type DashboardMetadataRecord,
+  ElementComponentMetadata,
   ElementComponentMetadataRecord,
   type LogChannelMetadataRecord,
   type LogChannelSettingsRecord,
   Profile,
+  type ProfileComponent,
   ProfileComponentRecord,
+  ServiceStatus,
   VariableMetadataRecord,
 } from './models/index.js';
 import { initializeModelsDocument } from './models-document.js';
 import { ExtensionRegistry } from './registry/extension-registry.js';
 import { decodeProfileSilent } from './utils/decode-profile.js';
+import { parseSlotKey } from './utils/slot-entries.js';
 
 export namespace AppFactory {
   export const METADATA_KEY = Symbol('METADATA');
@@ -59,7 +69,7 @@ export namespace AppFactory {
     app: AppBase;
     profile: Profile;
     options?: AppOptions;
-    valueUpdates?: Map<AppBase | ComponentBase, Record<string, any>>;
+    valueUpdates?: Map<AppBase | ComponentBase, string[]>;
     /** Which of its components' widgets the app shows */
     dashboardVisibility?: DashboardVisibility;
   }
@@ -315,13 +325,23 @@ export namespace AppFactory {
           const componentInstance = owner.components?.[key];
           if (
             oldChildProfile?.uri &&
-            oldChildProfile?.uri !== newChildProfile.uri
+            oldChildProfile?.uri !== newChildProfile.uri &&
+            /* An entry of a hot-plug slot: put in anew, of its new class */
+            !_isHotEntry(key, newChildMetadata)
           )
             throw new SbError(
               `You should not change uri of the component (${componentPath})`,
             );
+          /* An entry of a hot-plug slot to be put in anew: its components
+           * made anew with it, none of the old one's kept */
+          const anew =
+            _isHotEntry(key, newChildMetadata) &&
+            !equal(
+              _coldProfile(oldChildProfile, oldChildMetadata),
+              _coldProfile(newChildProfile, newChildMetadata),
+            );
           /** Validate sub-components */
-          if (newChildMetadata.components && componentInstance) {
+          if (newChildMetadata.components && componentInstance && !anew) {
             _validateComponents({
               ...ctx,
               owner: componentInstance,
@@ -353,14 +373,41 @@ export namespace AppFactory {
     if (!newMetadataComponents) return true;
 
     owner.components = owner.components || {};
+    /* A multiple slot's property: a record of its entries, though none is
+     * put in - its class's slots tell it */
+    const slots: ElementComponentMetadataRecord | undefined =
+      Reflect.getMetadata(CLASS_METADATA, owner.constructor)?.components;
+    for (const slot of Object.values<ElementComponentMetadata>(slots || {}))
+      if (slot.multiple && slot.propertyKey) owner[slot.propertyKey] ??= {};
+    /* Updating a running app: its hot-plug slots' entries put in and taken
+     * away as the profile has them */
+    const updating = !!ctx.valueUpdates;
     // Stack: components
     return await stackExecutor.executeAsync('components', async () => {
+      /* An entry of a hot-plug slot gone from the profile: taken away */
+      if (updating) {
+        for (const key of Object.keys(owner.components)) {
+          const oldChildMetadata = oldMetadataComponents?.[key];
+          if (newMetadataComponents[key]) continue;
+          if (!oldChildMetadata || !_isHotEntry(key, oldChildMetadata))
+            continue;
+          await stackExecutor.executeAsync(key, () =>
+            _takeAway(owner, key, oldChildMetadata),
+          );
+        }
+      }
       for (const [key, newChildMetadata] of Object.entries(
         newMetadataComponents,
       )) {
+        const hot = updating && _isHotEntry(key, newChildMetadata);
         // Stack: components/componentName
         await stackExecutor.executeAsync(key, async () => {
-          if (newProfileComponents?.[key]?.disabled) return;
+          if (newProfileComponents?.[key]?.disabled) {
+            /* An entry of a hot-plug slot disabled: stopped and taken away,
+             * its settings kept in the profile */
+            if (hot) await _takeAway(owner, key, newChildMetadata);
+            return;
+          }
           // Stack: components/componentName
           await stackExecutor.executeAsync(key, async () => {
             const oldChildMetadata = oldMetadataComponents?.[key];
@@ -368,6 +415,20 @@ export namespace AppFactory {
             const newChildProfile = newProfileComponents![key]!;
             const componentPath = curPath ? curPath + '/' + key : key;
             let componentInstance = owner.components[key];
+            /* An entry of a hot-plug slot changed in what it takes a start
+             * to apply - its class, a setting not hot-plug: put in anew */
+            if (
+              componentInstance &&
+              hot &&
+              !equal(
+                _coldProfile(oldChildProfile, oldChildMetadata),
+                _coldProfile(newChildProfile, newChildMetadata),
+              )
+            ) {
+              await _takeAway(owner, key, newChildMetadata);
+              componentInstance = undefined as any;
+            }
+            const added = !componentInstance;
 
             /** Create the component */
             if (!componentInstance) {
@@ -381,13 +442,21 @@ export namespace AppFactory {
                 app: app,
                 parent: owner,
                 name: key,
+                label: newChildProfile.label,
+                identity: newChildProfile.identity,
                 path: componentPath,
                 values,
               }) as any;
               owner.components[key] = componentInstance;
-              if (newChildMetadata.propertyKey)
-                owner[newChildMetadata.propertyKey] = componentInstance;
+              const { propertyKey, multiple } = newChildMetadata;
+              /* An entry of a multiple slot: in its record, by its key */
+              const entry = multiple ? parseSlotKey(key).entry : undefined;
+              if (propertyKey && entry) {
+                (owner[propertyKey] ??= {})[entry] = componentInstance;
+              } else if (propertyKey) owner[propertyKey] = componentInstance;
             } else {
+              componentInstance.label = newChildProfile.label;
+              componentInstance.identity = newChildProfile.identity;
               componentInstance.values = {};
               _patchValues(
                 ctx,
@@ -412,6 +481,12 @@ export namespace AppFactory {
             /** Create the child logger */
             componentInstance.logger = owner.logger?.child({
               component: componentPath,
+              ...(newChildProfile.label
+                ? { label: newChildProfile.label }
+                : {}),
+              ...(newChildProfile.identity
+                ? { identity: newChildProfile.identity }
+                : {}),
             });
             if (newChildProfile.settings?.logs?.level) {
               componentInstance.logger!.level =
@@ -439,10 +514,124 @@ export namespace AppFactory {
                 oldProfileComponents: oldChildProfile?.components,
               });
             }
+
+            /* An entry of a hot-plug slot added, or enabled, as it runs */
+            if (added && hot) await _putIn(owner, componentInstance);
           });
         });
       }
     });
+  }
+
+  /** Whether a key of an element's components is an entry of a hot-plug slot */
+  function _isHotEntry(
+    key: string,
+    metadata: ElementComponentMetadata | undefined,
+  ): boolean {
+    return !!(
+      metadata?.multiple &&
+      metadata.hotPlug &&
+      parseSlotKey(key).entry
+    );
+  }
+
+  /**
+   * What of a component's profile it takes a start to apply: its class,
+   * whether it is disabled, its settings but its hot-plug ones, and so its
+   * components' - the entries of its own hot-plug slots left out, applied
+   * as it runs
+   */
+  function _coldProfile(
+    component: ProfileComponent | undefined,
+    metadata: ElementComponentMetadata | undefined,
+  ): Record<string, any> {
+    const out: Record<string, any> = {};
+    if (component?.uri) out.uri = component.uri;
+    if (component?.disabled) out.disabled = true;
+    const values = _coldValues(metadata?.variables, component?.values);
+    if (values) out.values = values;
+    const components: Record<string, any> = {};
+    for (const [key, child] of Object.entries(component?.components || {})) {
+      const childMetadata = metadata?.components?.[key];
+      if (_isHotEntry(key, childMetadata)) continue;
+      components[key] = _coldProfile(child, childMetadata);
+    }
+    if (Object.keys(components).length) out.components = components;
+    return out;
+  }
+
+  /** Values but the hot-plug ones - all of a hot-plug group */
+  function _coldValues(
+    variables: VariableMetadataRecord | undefined,
+    values: Record<string, any> | undefined,
+  ): Record<string, any> | undefined {
+    if (!values) return;
+    const out: Record<string, any> = {};
+    for (const [key, value] of Object.entries(values)) {
+      if (value === undefined) continue;
+      const meta = variables?.[key];
+      if (meta?.hotPlug) continue;
+      out[key] =
+        meta?.type === 'nested' &&
+        !meta.isArray &&
+        meta.variables &&
+        value &&
+        typeof value === 'object'
+          ? _coldValues(meta.variables, value)
+          : value;
+    }
+    return Object.keys(out).length ? out : undefined;
+  }
+
+  /**
+   * An entry of a hot-plug slot put in as its owner runs: listened to,
+   * initialized, told (`component-added`), then started - not waited for,
+   * a failure shown in its status. An owner not initialized yet takes it
+   * at its own init, with the others
+   */
+  async function _putIn(
+    owner: AppBase | ComponentBase,
+    component: ComponentBase,
+  ): Promise<void> {
+    if (!isInitialized(owner)) return;
+    attachComponent(owner, component);
+    const initialized = await component.init().then(
+      () => true,
+      () => false,
+    );
+    await owner.emitAsyncSafe('component-added', component);
+    const status = owner.status;
+    if (
+      initialized &&
+      (status === ServiceStatus.started ||
+        status === ServiceStatus.starting ||
+        status === ServiceStatus.unhealthy)
+    )
+      component.start().catch(noOp);
+  }
+
+  /**
+   * An entry of a hot-plug slot taken away as its owner runs: out of its
+   * slot first, told (`component-removed`), stopped - its last status told
+   * up - then no longer listened to
+   */
+  async function _takeAway(
+    owner: AppBase | ComponentBase,
+    key: string,
+    metadata: ElementComponentMetadata,
+  ): Promise<void> {
+    const component = owner.components[key];
+    if (!component) return;
+    delete owner.components[key];
+    const entry = parseSlotKey(key).entry;
+    const record = metadata.propertyKey
+      ? owner[metadata.propertyKey]
+      : undefined;
+    if (entry && record?.[entry] === component) delete record[entry];
+    if (!isInitialized(owner)) return;
+    await owner.emitAsyncSafe('component-removed', component);
+    await component.stop().catch(noOp);
+    detachComponent(owner, component);
   }
 
   /**

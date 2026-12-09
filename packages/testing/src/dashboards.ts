@@ -17,7 +17,7 @@ import {
 
 /**
  * A widget's data as SyncBridge holds it: what its dashboard shows. The
- * same shape the engine gives (GET worker@<id>/dashboards). `attention`:
+ * same shape the engine gives (GET `worker@<id>/dashboards`). `attention`:
  * what is drawn attention to now - the widget, rows, rows' fields
  */
 export type DashboardData = (

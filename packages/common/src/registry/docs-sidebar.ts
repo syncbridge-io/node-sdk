@@ -13,15 +13,17 @@ import {
  * app's, component's or plugin's). Without one they are listed by their
  * front matter's order and titles.
  *
- *   {
- *     "items": [
- *       "README.md",
- *       { "doc": "user-guide.pdf",
- *         "title": { "tr": "Kullanım kılavuzu", "en": "User guide" } },
- *       { "label": { "tr": "Ağ", "en": "Network" },
- *         "items": ["network.md", "firewall.md"] }
- *     ]
- *   }
+ * ```json
+ * {
+ *   "items": [
+ *     "README.md",
+ *     { "doc": "user-guide.pdf",
+ *       "title": { "tr": "Kullanım kılavuzu", "en": "User guide" } },
+ *     { "label": { "tr": "Ağ", "en": "Network" },
+ *       "items": ["network.md", "firewall.md"] }
+ *   ]
+ * }
+ * ```
  *
  * A document is named as it is in the package's own language, from where
  * the sidebar is - its languages are found by its name (network.md for
@@ -37,7 +39,7 @@ import {
  */
 export const SIDEBAR_FILE = 'sidebar.json';
 
-/** Text, or text by language: { "tr": "Ağ", "en": "Network" } */
+/** Text, or text by language: `{ "tr": "Ağ", "en": "Network" }` */
 export type SidebarText = LocalizedText;
 
 /** An item of a sidebar, as its author writes it */

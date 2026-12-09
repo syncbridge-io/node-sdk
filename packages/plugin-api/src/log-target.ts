@@ -59,7 +59,7 @@ export namespace LogTarget {
      */
     enabledByDefault?: boolean;
     /**
-     * The target's own settings, defined with @DefineVariable: checked and
+     * The target's own settings, defined with `@DefineVariable`: checked and
      * given their defaults when the target starts, shown by the API
      */
     variables?: Type;

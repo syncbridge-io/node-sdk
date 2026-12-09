@@ -53,7 +53,6 @@ function pickVersion<T extends { version: string }>(
  * retrieve extensions by their class name and version, and offers the ability to dynamically register
  * packages, components, and apps at runtime.
  *
- * @class ExtensionRegistry
  */
 export class ExtensionRegistry extends AsyncEventEmitter {
   protected static [instanceSymbol]: ExtensionRegistry =
@@ -442,7 +441,6 @@ export class ExtensionRegistry extends AsyncEventEmitter {
 
 /**
  *
- * @namespace ExtensionRegistry
  */
 export namespace ExtensionRegistry {
   export type PackageResolver = (specifier: string) => string;

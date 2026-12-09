@@ -6,6 +6,11 @@ SyncBridge runs as workers, each a Node.js process of its own, made of
 components. This package gives you the decorators that describe them, the
 base classes they extend, and their lifecycle.
 
+[![NPM Version][npm-image]][npm-url]
+[![NPM Downloads][downloads-image]][downloads-url]
+[![CI Tests][ci-test-image]][ci-test-url]
+[![Test Coverage][coveralls-image]][coveralls-url]
+
 ```sh
 npm i -D @syncbridge/common
 ```
@@ -130,6 +135,65 @@ declare readonly hl7: HL7Client | HL7Server;
 The app tells which it was given (`this.hl7 instanceof HL7Server`). Where
 the kinds do share what the app uses, an abstract base they both extend
 serves better: one slot typed by it, no branching.
+
+A slot may take several components of one kind, as many as a worker is
+set up with - an HL7 client for each bed - with `multiple: true`. Give it
+`uri` or `oneOf`, since its property is a record and its type tells
+nothing. Each component is an entry. Its user adds a device and may name
+it (`label`: "Bed 3"); the entry's key is made as it is added, short and
+random, and never shown. A profile keeps the entry as `<slot>[<key>]`, and
+the property holds the entries by key, an empty record when there are
+none. Each one's `label` is the name its user gave it, and `identity` an id
+its user gives it to match it by - a device's own id, one entry's alone in
+the slot. The user may change both; the key never changes. Read `identity`
+when matching, not once at start. Required, the slot takes one entry at
+least.
+
+```ts
+@App.UseComponent({ uri: HL7Client.uri, multiple: true, required: true })
+declare readonly beds: Record<string, HL7Client>;
+
+// profile: { components: { 'beds[k3f9a2xq]': { uri, label: 'Bed 3', identity: 'BED-03', values }, ... } }
+const client = Object.values(this.beds).find(c => c.identity === msg.bedId);
+```
+
+Each entry is a component of its own: its path (`beds[bed1]`), its logs
+and its dashboards. A dashboard's `include` that names the slot takes
+every entry. An entry added, removed, disabled or enabled while the worker
+runs is applied when the worker restarts, unless the slot is `hotPlug`
+(below). `ProfileEditor.addEntry('components/beds', uri,
+{ label })` adds one, its key made (`newSlotEntryKey`); `slotEntryKey` and
+`parseSlotKey` write and read such keys. A key is letters, digits, `_` and
+`-`. A module using `multiple` needs `@syncbridge/common`
+2.34.0 or later. Turning a slot into a multiple one, or back, is a
+breaking change: move the profiles in `migrateProfile`, with
+`ProfileEditor.move('components/hl7', 'components/beds[bed1]')` - a key
+of your own is fine there.
+
+With `hotPlug: true`, a multiple slot's entries change while the worker
+runs, the others left running. An entry added, or enabled, is initialized,
+put in the record and started; one removed, or disabled, is taken out of
+the record and stopped. Disabling an entry keeps its settings in the
+profile. An entry whose class or a setting that is not `hotPlug` changes
+is stopped and put in anew, by itself; its `label`, its `identity` and its
+`hotPlug` settings change in place. The app is told: `component-added`
+once the entry is initialized and before it starts, to listen to it
+first; `component-removed` once it is out of the record and before it
+stops. Both come from any depth below, so check `component.parent`. A
+module that keeps an entry elsewhere, or listens to one, needs them; one
+that reads the record each time does not. A hot-plug slot needs
+`@syncbridge/common` 2.34.0 or later.
+
+```ts
+@App.UseComponent({ uri: HL7Client.uri, multiple: true, hotPlug: true })
+declare readonly beds: Record<string, HL7Client>;
+
+protected async _init() {
+  await super._init();
+  this.on('component-added', c => c.parent === this && this.listen(c));
+  this.on('component-removed', c => c.parent === this && this.forget(c));
+}
+```
 
 A slot may give the class put in it other defaults for its settings:
 `variables` for every class, `variablesOf` for one class of its `oneOf`
@@ -572,6 +636,41 @@ the ones they became; the names are deprecated.
 A subclass has its base's permissions. `spm verify` runs a module under
 the permission model and tells you what it failed to declare.
 
+## Times with their offset
+
+A `Date` holds an instant and no offset, and `toISOString()` writes `Z`:
+the clock a time was made on is lost. `ZonedTime` keeps it. A time is
+written, read and sent on with the UTC offset it was made with, and is
+never turned into the reader's zone.
+
+```ts
+const t = ZonedTime.of(new Date('2026-12-04T10:00:00Z'), 'Europe/Istanbul');
+t.text; // '2026-12-04T13:00:00+03:00'
+t.offsetMinutes; // 180
+t.wallTime; // '2026-12-04T13:00:00'
+ZonedTime.from('2026-12-04T13:00:00+03:00').equals(t); // the same instant
+t.toZone('Europe/Berlin').text; // '2026-12-04T11:00:00+01:00'
+```
+
+- **Not known is not UTC.** A time whose offset is not known
+  (`ZonedTime.unknown(at)`) is written with `Z`. A time made on a UTC clock
+  is written with `+00:00`.
+- `from` takes `YYYY-MM-DDTHH:mm:ss[.fff](Z|±HH:MM)` (`ZonedTime.PATTERN`)
+  and refuses a text with no offset, `-00:00`, or a field out of range
+  (`24:00`, February 30).
+- Compare and sort by `value` or `ZonedTime.compare`, never by `text`.
+- It has no arithmetic. Work out a later time on the instant and make it
+  again, so that it gets the offset of its own date across a DST change:
+  `ZonedTime.of(new Date(t.value.getTime() + ms), zone)`.
+- JSON carries the text. A copy that loses the class (`{ ...t }`,
+  `structuredClone`) is `{ value, offsetMinutes }`. `ZonedTime.revive`
+  makes a `ZonedTime` again from either.
+- `format(options?, locales?)` shows a time on its own clock, or on the
+  viewer's when its offset is not known.
+
+It is in `@syncbridge/common/web` too, and needs `@syncbridge/common`
+2.34.0 or later.
+
 ## Examples
 
 The modules SyncBridge ships are open source:
@@ -580,3 +679,12 @@ The modules SyncBridge ships are open source:
 ## License
 
 [MIT](LICENSE)
+
+[npm-image]: https://img.shields.io/npm/v/@syncbridge/common.svg
+[npm-url]: https://npmjs.org/package/@syncbridge/common
+[downloads-image]: https://img.shields.io/npm/dm/@syncbridge/common.svg
+[downloads-url]: https://npmjs.org/package/@syncbridge/common
+[ci-test-image]: https://github.com/syncbridge-io/node-sdk/actions/workflows/test.yml/badge.svg
+[ci-test-url]: https://github.com/syncbridge-io/node-sdk/actions/workflows/test.yml
+[coveralls-image]: https://img.shields.io/coveralls/syncbridge-io/node-sdk/main.svg
+[coveralls-url]: https://coveralls.io/r/syncbridge-io/node-sdk

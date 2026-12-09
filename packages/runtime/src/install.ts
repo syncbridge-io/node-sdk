@@ -292,7 +292,7 @@ export async function installPackage(
 }
 
 /**
- * The directory a package version is installed in: `@abisena/iomt` 1.2.0 ->
+ * The directory a package version is installed in: `@abisena/iomt` 1.2.0 →
  * `abisena__iomt@1.2.0`. Stable, so reinstalling a version replaces it
  * rather than leaving a second copy beside it.
  */

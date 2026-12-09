@@ -4,6 +4,7 @@ import type {
   ProfileComponentRecord,
 } from '../models/index.js';
 import type { ProfileCarryChange } from './carry-profile.js';
+import { newSlotEntryKey, slotEntryKey } from './slot-entries.js';
 
 /**
  * The whole profile, as an app's own migrateProfile is given it
@@ -117,6 +118,31 @@ export class ProfileEditor {
     at.holder![at.key] = component;
     this._tell('added', path, uri, `Added "${uri}" at "${path}"`);
     return component;
+  }
+
+  /**
+   * A component added to a `multiple` slot, of a class: a new entry, its
+   * key made - `addEntry('components/hl7Clients', uri, { label: 'Bed 3' })`.
+   * Answers its key and the component.
+   */
+  addEntry(
+    path: string,
+    uri: string,
+    init?: Omit<ProfileComponent, 'uri'>,
+  ): { key: string; component: ProfileComponent } {
+    const at = this._locate(path, true);
+    if (!at.component)
+      throw new Error(
+        `"${path}" is not a component's place: components/<slot>`,
+      );
+    const entry = newSlotEntryKey(at.key, at.holder);
+    const key = slotEntryKey(at.key, entry);
+    const parts = split(path);
+    parts[parts.length - 1] = key;
+    return {
+      key: entry,
+      component: this.addComponent(parts.join('/'), uri, init),
+    };
   }
 
   protected _tell(

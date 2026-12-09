@@ -119,7 +119,7 @@ export namespace App {
 
   /**
    * A static method carrying the app's own values from its earlier
-   * versions: (migration: ProfileMigration) => values
+   * versions: `(migration: ProfileMigration) => values`
    */
   export function MigrateProfile<T extends AppBase>() {
     return _MigrateProfile<Type<T>>();

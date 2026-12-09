@@ -28,7 +28,7 @@ export class ExtensionPackage {
   declare description: string;
   declare path: string;
   declare entryPoint: string;
-  /** Registry packages this one depends on: registry name -> semver range */
+  /** Registry packages this one depends on: registry name → semver range */
   registryDependencies: Record<string, string> = {};
   /** What the package expects the host to provide */
   peerDependencies: Record<string, string> = {};

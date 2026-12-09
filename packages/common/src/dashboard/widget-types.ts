@@ -30,7 +30,7 @@ export interface WidgetTypeSpec {
 }
 
 export interface WidgetPropertySpec {
-  /** `text`: a text shown, or text by language ({ en, tr }) */
+  /** `text`: a text shown, or text by language (`{ en, tr }`) */
   type:
     'string' | 'text' | 'number' | 'boolean' | 'object' | 'array' | 'template';
   required?: boolean;

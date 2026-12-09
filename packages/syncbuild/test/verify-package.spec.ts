@@ -27,7 +27,7 @@ function write(file: string, content: string | object) {
 
 /**
  * A package with one app, whose start runs
- * `startBody` after `imports`. The project has @syncbridge/common in its
+ * `startBody` after `imports`. The project has `@syncbridge/common` in its
  * node_modules, as a developer's project does.
  */
 function writePackage(
@@ -85,7 +85,7 @@ export class VerifyApp extends AppBase {
 }
 
 /**
- * @syncbridge/common in the node_modules of `dir`: its sources, so the
+ * `@syncbridge/common` in the node_modules of `dir`: its sources, so the
  * test needs no build of it - the spm process and the worker both run
  * TypeScript - and the types a component needs
  */
@@ -114,7 +114,7 @@ const PLUGIN_API_DIR = path.resolve(import.meta.dirname, '../../plugin-api');
 
 /**
  * A package of plugins alone, its index `source` after the imports of
- * Plugin and PluginBase. The project has @syncbridge/plugin-api - the
+ * Plugin and PluginBase. The project has `@syncbridge/plugin-api` - the
  * plugins' peer, which SyncBridge provides - as its sources.
  */
 function writePlugin(dir: string, source: string) {
@@ -152,7 +152,7 @@ function writePlugin(dir: string, source: string) {
   );
 }
 
-/** The npm mirror's copy of registry package @vt/lib, in the project */
+/** The npm mirror's copy of registry package `@vt/lib`, in the project */
 function writeMirroredLib(projectDir: string) {
   const dir = path.join(projectDir, 'node_modules', '@sbext', 'vt__lib');
   write(path.join(dir, 'package.json'), {

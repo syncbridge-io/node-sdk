@@ -21,7 +21,6 @@ const COMPONENT_BASE_TOKEN = Symbol.for(ComponentBase.name);
 ComponentBase.prototype[COMPONENT_BASE_TOKEN] = true;
 
 /**
- * @namespace
  */
 export namespace ComponentBase {
   export interface Events extends BaseElement.Events {}

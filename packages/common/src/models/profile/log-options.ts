@@ -28,7 +28,7 @@ export class LogChannelSettings {
 }
 
 /**
- * Settings of an element's log channels: channel name -> settings
+ * Settings of an element's log channels: channel name → settings
  */
 @ComplexType({
   description: "Settings of an element's log channels",

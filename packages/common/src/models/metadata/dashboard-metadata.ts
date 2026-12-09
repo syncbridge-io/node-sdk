@@ -9,7 +9,7 @@ import type { LocalizedText } from '../../registry/localized-text.js';
 export type DataKind = 'value' | 'series' | 'table' | 'feed';
 
 /**
- * The dashboards of an element: property name -> definition
+ * The dashboards of an element: property name → definition
  */
 @ComplexType({
   description: 'The dashboards of an element, each a tab of its own',

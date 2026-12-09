@@ -24,6 +24,12 @@ export interface ComponentStatusInfo {
   statusMessage: string;
 }
 
+/** A component of the app, by its path: `beds[k3f9a2xq]` */
+export interface ComponentInfo {
+  componentName: string;
+  path: string;
+}
+
 /** An element's two lines as last set: its path "" for the app itself */
 export interface ElementLinesInfo {
   path: string;
@@ -50,6 +56,12 @@ export class AppWorker extends EventEmitter<AppWorker.Events> {
   /** The charts' counts, written as points by the tick while it runs */
   protected _counters?: DashboardCounters;
   protected _tick?: NodeJS.Timeout;
+  /**
+   * The profile updates, one after another: one waits for an entry of a
+   * hot-plug slot taken away to stop, and the next is compared with what
+   * it left
+   */
+  protected _updates: Promise<unknown> = Promise.resolve();
   /** Each element's lines: when last told, and a change waiting */
   protected _lines = new Map<
     string,
@@ -80,9 +92,21 @@ export class AppWorker extends EventEmitter<AppWorker.Events> {
   /**
    * Creates the app from `profile` the first time, and updates it
    * after; the app class cannot change. Returns the issues that kept
-   * the profile from being applied, if any.
+   * the profile from being applied, if any. Calls made while one runs wait
+   * for it, in order.
    */
-  async updateProfile(
+  updateProfile(
+    profile: Profile,
+    logger: ILogger,
+  ): Promise<{ issues?: StackExecutor.Issue[] }> {
+    const update = this._updates.then(() =>
+      this._updateProfile(profile, logger),
+    );
+    this._updates = update.catch(() => undefined);
+    return update;
+  }
+
+  protected async _updateProfile(
     profile: Profile,
     logger: ILogger,
   ): Promise<{ issues?: StackExecutor.Issue[] }> {
@@ -155,6 +179,20 @@ export class AppWorker extends EventEmitter<AppWorker.Events> {
     app.on('component-line-change', component =>
       this._linesChanged(component.path, component),
     );
+    /* An entry of a hot-plug slot put in, or taken away, as it runs */
+    app.on('component-added', (component: ComponentBase) =>
+      this.emit('component-added', {
+        componentName: component.name,
+        path: component.path,
+      }),
+    );
+    app.on('component-removed', (component: ComponentBase) => {
+      this._forgetLines(component.path);
+      this.emit('component-removed', {
+        componentName: component.name,
+        path: component.path,
+      });
+    });
     app.on(
       'component-status-change',
       (component: ComponentBase, status, statusMessage) =>
@@ -180,6 +218,18 @@ export class AppWorker extends EventEmitter<AppWorker.Events> {
     if (wait <= 0) return this._tellLines(path, element);
     entry.timer = setTimeout(() => this._tellLines(path, entry.element), wait);
     entry.timer.unref();
+  }
+
+  /**
+   * A component taken away, and its own: their lines no longer kept, a
+   * change waiting dropped - one put in by the same key is told anew
+   */
+  protected _forgetLines(path: string) {
+    for (const [p, entry] of this._lines) {
+      if (p !== path && !p.startsWith(path + '/')) continue;
+      clearTimeout(entry.timer);
+      this._lines.delete(p);
+    }
   }
 
   protected _tellLines(path: string, element: BaseElement) {
@@ -222,6 +272,18 @@ export namespace AppWorker {
       component: ComponentBase,
       info: ComponentStatusInfo,
     ];
+    /**
+     * A component put in while the app runs - an entry of a hot-plug slot,
+     * added or enabled - at any depth: initialized, about to start
+     */
+    'component-added': [info: ComponentInfo];
+    /**
+     * A component taken away while the app runs - an entry of a hot-plug
+     * slot, removed or disabled - at any depth: told before it stops, so
+     * its last status (`stopped`) comes after this. A host keeping a tree
+     * of the components ignores a status or lines of a path taken away
+     */
+    'component-removed': [info: ComponentInfo];
     /** An element's glance or activity changed: at most once a second each */
     'lines-change': [info: ElementLinesInfo];
     error: [error: Error];

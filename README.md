@@ -4,6 +4,11 @@ The libraries and tools to build, test and publish **SyncBridge modules**:
 npm packages of components and apps that SyncBridge runs as workers, each
 a Node.js process of its own, managed from SyncBridge Console.
 
+[![NPM Version][npm-image]][npm-url]
+[![NPM Downloads][downloads-image]][downloads-url]
+[![CI Tests][ci-test-image]][ci-test-url]
+[![Test Coverage][coveralls-image]][coveralls-url]
+
 | Package | What it is |
 | --- | --- |
 | [`@syncbridge/common`](packages/common) | What a module is written against: `@App`, `@Component`, variables, log channels, `AppBase`, `ComponentBase` |
@@ -25,10 +30,10 @@ The modules SyncBridge ships are open source too, and the best examples:
 ## Development
 
 ```bash
-npm ci
-npm run build   # rman build: every package into its build/
-npm test        # type check, then mocha
-npx rman lint
+pnpm install
+pnpm run build   # rman build: every package into its build/
+pnpm test        # type check, then mocha
+pnpm run lint
 ```
 
 Packages publish from their `build/` directory, never from the source tree.
@@ -44,3 +49,12 @@ Release.
 ## License
 
 [MIT](LICENSE)
+
+[npm-image]: https://img.shields.io/npm/v/@syncbridge/common.svg
+[npm-url]: https://npmjs.org/package/@syncbridge/common
+[downloads-image]: https://img.shields.io/npm/dm/@syncbridge/common.svg
+[downloads-url]: https://npmjs.org/package/@syncbridge/common
+[ci-test-image]: https://github.com/syncbridge-io/node-sdk/actions/workflows/test.yml/badge.svg
+[ci-test-url]: https://github.com/syncbridge-io/node-sdk/actions/workflows/test.yml
+[coveralls-image]: https://img.shields.io/coveralls/syncbridge-io/node-sdk/main.svg
+[coveralls-url]: https://coveralls.io/r/syncbridge-io/node-sdk

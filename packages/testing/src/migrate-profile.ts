@@ -30,9 +30,11 @@ export interface MigratedProfile {
  * now, as SyncBridge carries it: what they declare, then their own
  * migrateProfile, in this process; then checked.
  *
- *   const r = await migrateProfileTo(oldProfile);
- *   expect(r.issues).toEqual([]);
- *   expect(r.profile.values).toEqual({ host: 'lis', port: 2575 });
+ * ```ts
+ * const r = await migrateProfileTo(oldProfile);
+ * expect(r.issues).toEqual([]);
+ * expect(r.profile.values).toEqual({ host: 'lis', port: 2575 });
+ * ```
  */
 export async function migrateProfileTo(
   profile: Profile,

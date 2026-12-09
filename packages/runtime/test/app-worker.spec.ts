@@ -54,6 +54,12 @@ class PwApp extends AppBase {
 @App({ className: 'PwOtherApp' })
 class PwOtherApp extends AppBase {}
 
+@App({ className: 'PwHotApp' })
+class PwHotApp extends AppBase {
+  @App.UseComponent({ uri: PwPart.uri, multiple: true, hotPlug: true })
+  declare readonly parts: Record<string, PwPart>;
+}
+
 describe('AppWorker', () => {
   const registry = new ExtensionRegistry();
   let release: () => void;
@@ -77,6 +83,7 @@ describe('AppWorker', () => {
     await registry.registerClass(PwPart);
     await registry.registerClass(PwApp);
     await registry.registerClass(PwOtherApp);
+    await registry.registerClass(PwHotApp);
   });
 
   after(() => release());
@@ -160,6 +167,75 @@ describe('AppWorker', () => {
     part.tell('b');
     await worker.stop();
     expect(told.map(t => t.glance?.text)).toEqual(['a', 'b']);
+  });
+
+  it('should tell an entry of a hot-plug slot put in and taken away, its lines forgotten', async () => {
+    const hot = (keys: string[]) =>
+      ({
+        id: 'pw',
+        displayName: 'PW',
+        appUri: (PwHotApp as any).uri,
+        components: Object.fromEntries(
+          keys.map(k => [`parts[${k}]`, { uri: (PwPart as any).uri }]),
+        ),
+      }) as any;
+    const added: string[] = [];
+    const removed: string[] = [];
+    const told: ElementLinesInfo[] = [];
+    worker.on('component-added', info => added.push(info.path));
+    worker.on('component-removed', info => removed.push(info.path));
+    worker.on('lines-change', info => told.push(info));
+    await worker.updateProfile(hot(['a']), logger);
+    await worker.start();
+    await new Promise(r => setTimeout(r, 50));
+    expect(
+      (await worker.updateProfile(hot(['a', 'b']), logger)).issues,
+    ).toEqual([]);
+    expect(added).toEqual(['parts[b]']);
+    const app = worker.app as PwHotApp;
+    /* Its lines told; a change waiting dropped as it is taken away */
+    app.parts.b.tell('x');
+    app.parts.b.tell('y');
+    await worker.updateProfile(hot(['a']), logger);
+    expect(removed).toEqual(['parts[b]']);
+    await new Promise(r => setTimeout(r, 1100));
+    expect(told.map(t => t.glance?.text)).toEqual(['x']);
+    /* Put in again by the same key: told at once */
+    await worker.updateProfile(hot(['a', 'b']), logger);
+    app.parts.b.tell('z');
+    expect(told.map(t => t.glance?.text)).toEqual(['x', 'z']);
+  }).slow(2000);
+
+  it('should apply profile updates one after another', async () => {
+    const hot = (b: Record<string, any>) =>
+      ({
+        id: 'pw',
+        displayName: 'PW',
+        appUri: (PwHotApp as any).uri,
+        components: {
+          'parts[a]': { uri: (PwPart as any).uri },
+          'parts[b]': { uri: (PwPart as any).uri, ...b },
+        },
+      }) as any;
+    await worker.updateProfile(hot({}), logger);
+    await worker.start();
+    await new Promise(r => setTimeout(r, 50));
+    const app = worker.app as PwHotApp;
+    const b = app.parts.b;
+    /* Its stop takes a while: the next update waits for it */
+    (b as any)._stop = () => new Promise(r => setTimeout(r, 50));
+    /* Disabled, then enabled, neither waited for */
+    const updates = [
+      worker.updateProfile(hot({ disabled: true }), logger),
+      worker.updateProfile(hot({}), logger),
+    ];
+    await Promise.all(updates);
+    expect(b.status).toBe(ServiceStatus.stopped);
+    expect(app.parts.b).toBeInstanceOf(PwPart);
+    expect(app.parts.b).not.toBe(b);
+    expect(app.components['parts[b]']).toBe(app.parts.b);
+    /* The profile it runs by: the last one, not the one that finished last */
+    expect(worker.profile!.components!['parts[b]'].disabled).toBeFalsy();
   });
 
   it('should update the app it created', async () => {

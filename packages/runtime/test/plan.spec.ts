@@ -18,7 +18,7 @@ function pkg(
   return p;
 }
 
-/** A registry: name -> versions, newest first, the way ExtensionRegistry keeps them */
+/** A registry: name → versions, newest first, the way ExtensionRegistry keeps them */
 function registry(...pkgs: ExtensionPackage[]) {
   const map = new Map<string, ExtensionPackage[]>();
   for (const p of pkgs) {

@@ -10,7 +10,7 @@ import { storage } from './network.js';
  * port whose other end is the test's (env.serialPort): the real SerialPort
  * and its stream run, only the operating system's side is virtual.
  *
- * They are in the list from the moment @syncbridge/testing is imported: an
+ * They are in the list from the moment `@syncbridge/testing` is imported: an
  * extension may read the list once, when its module loads - the serialport
  * extension makes its `port` variable an enum of it - so the ports must be
  * there before the extension is imported.
@@ -29,7 +29,7 @@ class CanceledError extends Error {
 
 /**
  * One open of a virtual port: what serialport's stream calls (the
- * BindingPortInterface of @serialport/bindings-interface), with the test's
+ * BindingPortInterface of `@serialport/bindings-interface`), with the test's
  * end as a Duplex.
  */
 class VirtualPortBinding {
@@ -125,7 +125,7 @@ class VirtualPortBinding {
 }
 
 /**
- * Not a dependency of @syncbridge/testing: the copy the project under test
+ * Not a dependency of `@syncbridge/testing`: the copy the project under test
  * and its extensions resolve is the one wrapped
  */
 const SERIALPORT = 'serialport';

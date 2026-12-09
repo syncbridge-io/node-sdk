@@ -135,8 +135,8 @@ export const pnpmConfig = {
 /**
  * Puts spm's hook into a workspace installed with pnpm, or brings it up
  * to date: `@syncbridge/pnpm-config` as a config dependency, with
- * minimumReleaseAge off, and the one-line `.pnpmfile.cjs`. One of the workspace's own is kept: `spm
- * check` tells what it must do. The files written, relative to the root.
+ * minimumReleaseAge off, and the one-line `.pnpmfile.cjs`. One of the workspace's own is kept:
+ * `spm check` tells what it must do. The files written, relative to the root.
  */
 export function ensurePnpmHook(root: string): string[] {
   if (!usesPnpm(root) || pnpmHookState(root) === 'own') return [];

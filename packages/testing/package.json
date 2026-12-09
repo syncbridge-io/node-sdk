@@ -18,10 +18,10 @@
   "dependencies": {
     "caller-callsite": "^6.0.0",
     "reflect-metadata": "^0.2.2",
-    "ts-gems": "^4.0.4"
+    "ts-gems": "^4.0.6"
   },
   "peerDependencies": {
-    "@syncbridge/common": "^2.30.0"
+    "@syncbridge/common": "workspace:^2.30.0"
   },
   "devDependencies": {
     "expect": "^30.5.2"

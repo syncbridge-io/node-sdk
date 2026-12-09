@@ -40,7 +40,7 @@ export namespace PluginHost {
   export interface Engine {
     /** The version of SyncBridge */
     readonly version: string;
-    /** The version of the plugin API it provides: @syncbridge/plugin-api */
+    /** The version of the plugin API it provides: `@syncbridge/plugin-api` */
     readonly apiVersion: string;
   }
 
@@ -120,7 +120,7 @@ export namespace PluginHost {
     link?: { label: string; url: string };
     /** Its answers; with an input, the form's buttons */
     choices?: Choice[];
-    /** A form: a class of @DefineVariable's, as its settings are */
+    /** A form: a class of `@DefineVariable`'s, as its settings are */
     input?: Type;
   }
 
@@ -145,7 +145,7 @@ export namespace PluginHost {
     name: string;
     label: string;
     description?: string;
-    /** Asked in a form first: a class of @DefineVariable's */
+    /** Asked in a form first: a class of `@DefineVariable`'s */
     input?: Type<TInput>;
     /** Asked to confirm first, in these words */
     confirm?: string;

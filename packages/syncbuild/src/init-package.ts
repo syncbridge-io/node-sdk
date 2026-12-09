@@ -35,7 +35,7 @@ export interface InitOptions {
 
 /**
  * Creates an extension package: a manifest, TypeScript and test setup, an
- * example app and its first test, written with @syncbridge/testing,
+ * example app and its first test, written with `@syncbridge/testing`,
  * so a package never starts without one. Refuses to overwrite a file.
  * Returns the files written, relative to the package directory.
  */
@@ -195,15 +195,19 @@ describe('${appClass}', () => {
   return { directory, files: Object.keys(files) };
 }
 
-/** The range of @syncbridge/common syncbuild itself is built against */
+/** The range of `@syncbridge/common` syncbuild itself is built against */
 function commonRange(): string {
   const require = createRequire(import.meta.url);
   /* Beside this module in build/, one level up from src/ */
   for (const file of ['./package.json', '../package.json']) {
     try {
       const pkgJson = require(file);
-      if (pkgJson.name === '@syncbridge/syncbuild')
-        return pkgJson.peerDependencies?.['@syncbridge/common'] || '*';
+      if (pkgJson.name === '@syncbridge/syncbuild') {
+        const range: string = pkgJson.peerDependencies?.['@syncbridge/common'];
+        /* In this repository's workspace (and a local build) the range is
+         * pnpm's workspace:^x.y.z; a published manifest has it plain */
+        return range?.replace(/^workspace:/, '') || '*';
+      }
     } catch {
       /* not there: the other layout */
     }

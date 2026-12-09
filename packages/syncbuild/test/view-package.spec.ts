@@ -7,8 +7,8 @@ import { expect } from 'expect';
 import { saveCredentials, viewPackage } from '../src/index.js';
 
 /**
- * A registry telling versions: @acme/gw anybody's, @acme/secret its
- * signed-in user's and its trusted job's alone, @acme/broken failing
+ * A registry telling versions: `@acme/gw` anybody's, `@acme/secret` its
+ * signed-in user's and its trusted job's alone, `@acme/broken` failing
  */
 function fakeRegistry() {
   const asked: string[] = [];

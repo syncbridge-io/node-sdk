@@ -4,34 +4,41 @@
   "private": true,
   "version": "2026.12.4-734",
   "license": "MIT",
+  "packageManager": "pnpm@12.10.1",
+  "engines": {
+    "node": ">=22"
+  },
   "type": "module",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/syncbridge-io/node-sdk.git"
   },
-  "workspaces": [
-    "packages/*"
-  ],
   "scripts": {
     "build": "rman build",
-    "test": "tsc -b tsconfig-test.json --noEmit && mocha",
-    "precover": "rman clean",
-    "citest": "c8 mocha"
+    "pretest": "tsc -b tsconfig-test.json --noEmit",
+    "test": "mocha",
+    "citest": "c8 mocha",
+    "precitest": "rman clean",
+    "lint": "rman lint",
+    "check": "rman check",
+    "format": "rman format"
   },
   "devDependencies": {
-    "@opra/common": "^1.35.1",
-    "@panates/eslint-config": "^2.4.0",
-    "@panates/eslint-config-ts": "^2.4.0",
-    "@panates/rman-preset": "^2.2.2",
-    "@panates/tsconfig": "^2.1.8",
+    "@opra/common": "^1.36.4",
+    "@panates/eslint-config": "^2.5.2",
+    "@panates/eslint-config-ts": "^2.5.2",
+    "@panates/prettier-config": "^1.1.1",
+    "@panates/rman-preset": "^2.3.2",
+    "@panates/tsconfig": "^2.1.10",
     "@swc-node/register": "^1.12.1",
-    "@swc/core": "^1.16.22",
+    "@swc/core": "^1.16.30",
     "@swc/helpers": "^0.5.24",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "c8": "^12.0.0",
-    "globals": "^17.14.0",
+    "globals": "^17.15.0",
     "mocha": "^12.0.3",
+    "tslib": "^2.9.1",
     "typescript": "6.0.3"
   }
 }

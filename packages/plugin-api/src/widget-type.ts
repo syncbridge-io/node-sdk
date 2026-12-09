@@ -7,6 +7,7 @@ import type { DataKind, Widget, WidgetPropertySpec } from '@syncbridge/common';
  * An app uses it by its id, `<plugin>.<name>@<version>`:
  *
  * @example
+ * ```ts
  * // A plugin named "acme"
  * this.host.ui.registerWidgetType({
  *   name: 'battery',
@@ -23,6 +24,7 @@ import type { DataKind, Widget, WidgetPropertySpec } from '@syncbridge/common';
  * });
  * // An app
  * @Widget('acme.battery@1', { data: { kind: 'value' }, properties: { device: 'Bed 3' } })
+ * ```
  */
 export interface WidgetTypeDefinition {
   /** Its own among the plugin's; lower case, "-" allowed */

@@ -27,7 +27,7 @@ export function findPackageDir(from: string): string {
  * The entry points to register for a package under test: the extension
  * packages it depends on, theirs first, then its own. A dependency counts
  * as an extension package when its manifest has a `syncbridge` field or it
- * depends on @syncbridge/common; anything else is a plain library the
+ * depends on `@syncbridge/common`; anything else is a plain library the
  * extension imports itself.
  */
 export function collectExtensionEntries(packageDir: string): string[] {

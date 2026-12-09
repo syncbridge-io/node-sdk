@@ -6,6 +6,11 @@ in a registry of their own, and apps are created from profiles the
 way a SyncBridge worker creates them: the same metadata, validation and
 defaults.
 
+[![NPM Version][npm-image]][npm-url]
+[![NPM Downloads][downloads-image]][downloads-url]
+[![CI Tests][ci-test-image]][ci-test-url]
+[![Test Coverage][coveralls-image]][coveralls-url]
+
 Works with any test runner (mocha, vitest, node:test).
 
 ```sh
@@ -61,12 +66,17 @@ app that is unhealthy while its components connect gets
 - `components`: by the name the app gives them.
   - `true`: the declared class, with default values
   - a component class, or a mock
-  - `{ use?, values?, components?, disabled? }`
+  - `{ use?, values?, components?, disabled?, label?, identity? }`
   - `false`: left out
 
   A required component that is not given gets its declared class; an
   optional one is left out. A component the app declares only as an
   interface needs a class or a mock.
+
+  A `multiple` slot takes its entries by key, each as above:
+  `components: { beds: { bed1: true, bed2: { label: 'Bed 2', values: { port: 2576 } } } }`.
+  The keys are the test's own; SyncBridge makes them for a worker.
+  None is made for it unless given.
 
 Invalid values fail with the message SyncBridge would give.
 
@@ -75,6 +85,26 @@ The options are typed from the app class: `values` from its
 with its own `values` and `components`. A wrong variable or component name,
 or a value of the wrong type, is a compile error. With `use`, which may be a
 subclass with variables of its own, a component's `values` are not typed.
+
+## env.update(app, change)
+
+Applies a changed profile to an app, as SyncBridge does when its user
+saves one. `change` is the app's whole new state, with the options of
+`env.create`, or a profile. The components it puts in log, write dashboards
+and reach the network as those of `env.create` do, so an entry put in a
+`hotPlug` slot connects to `env.serve`:
+
+```ts
+const lab2 = env.serve({ port: 4102 });
+await env.update(app, {
+  components: {
+    links: { lab1: { values: { port: 4101 } }, lab2: { values: { port: 4102 } } },
+  },
+});
+await lab2.connection();
+```
+
+An invalid change fails with the message SyncBridge would give.
 
 ## env.mock(Component, impl?, { lifecycle? })
 
@@ -289,3 +319,12 @@ Compares `value` with a snapshot kept beside the test in
 `__snapshots__/<test file>.json`. A missing snapshot is written (under CI it
 fails instead); `UPDATE_SNAPSHOTS=1` rewrites them. `ignore` names
 properties whose values change from run to run.
+
+[npm-image]: https://img.shields.io/npm/v/@syncbridge/testing.svg
+[npm-url]: https://npmjs.org/package/@syncbridge/testing
+[downloads-image]: https://img.shields.io/npm/dm/@syncbridge/testing.svg
+[downloads-url]: https://npmjs.org/package/@syncbridge/testing
+[ci-test-image]: https://github.com/syncbridge-io/node-sdk/actions/workflows/test.yml/badge.svg
+[ci-test-url]: https://github.com/syncbridge-io/node-sdk/actions/workflows/test.yml
+[coveralls-image]: https://img.shields.io/coveralls/syncbridge-io/node-sdk/main.svg
+[coveralls-url]: https://coveralls.io/r/syncbridge-io/node-sdk

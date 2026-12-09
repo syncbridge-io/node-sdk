@@ -13,7 +13,7 @@ export const HOST_PACKAGES_PATH = 'host/packages';
 
 /** What a host asks to install */
 export interface HostPackagesResolveRequest {
-  /** "@org/name" */
+  /** `@org/name` */
   name: string;
   /** Its versions taken: "^2.0.0"; none, the newest */
   range?: string;
@@ -25,7 +25,7 @@ export interface HostPackagesResolveRequest {
 
 /**
  * The npm packages a host provides its registry packages as peers - the
- * SDK's, "@syncbridge/common" and the like - each with its version: a
+ * SDK's, `@syncbridge/common` and the like - each with its version: a
  * version peering on a newer one than the host has cannot run there, and
  * is not offered to it
  */
@@ -89,7 +89,7 @@ export interface HostPackageUpdatesRequest {
    * the versions it installs
    */
   mode: 'check' | 'download';
-  /** "@org/name" -> its newest version installed (check), or the one it installs (download) */
+  /** `@org/name` → its newest version installed (check), or the one it installs (download) */
   packages: Record<string, string>;
   /**
    * check: what it provides the packages as peers - a version peering on
@@ -102,16 +102,16 @@ export interface HostPackageUpdatesRequest {
 /** A version offered: what it needs of the registry's packages */
 export interface HostPackageOffer {
   version: string;
-  /** Registry packages it depends on: name -> range */
+  /** Registry packages it depends on: name → range */
   dependencies: Record<string, string>;
-  /** What it needs of the host: npm package -> range; checked again by the host */
+  /** What it needs of the host: npm package → range; checked again by the host */
   peerDependencies?: Record<string, string>;
 }
 
 /** A newer version the host cannot take: what it lacks of what it would need */
 export interface HostPackageHeld {
   version: string;
-  /** The peers the host does not satisfy: npm package -> the range asked */
+  /** The peers the host does not satisfy: npm package → the range asked */
   needs: Record<string, string>;
 }
 

@@ -45,7 +45,7 @@ const FRONT_MATTER_FIELDS = new Set(['title', 'order']);
 
 /**
  * Packs the package's documents: docs/ whole, each file at its path (see
- * package-docs in @syncbridge/common). Each app, component and plugin is
+ * package-docs in `@syncbridge/common`). Each app, component and plugin is
  * told its README, docs/<ClassName>/README.md - or, without one, the one
  * its sidebar takes from elsewhere in docs/; one with neither is told of.
  *

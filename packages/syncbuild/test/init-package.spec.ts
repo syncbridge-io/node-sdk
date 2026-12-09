@@ -36,7 +36,13 @@ describe('spm init', () => {
     const testing = sdkPackage('testing');
     expect(semver.satisfies(testing.version, testingRange)).toBe(true);
     expect(
-      semver.intersects(testing.peerDependencies['@syncbridge/common'], common),
+      semver.intersects(
+        testing.peerDependencies['@syncbridge/common'].replace(
+          /^workspace:/,
+          '',
+        ),
+        common,
+      ),
     ).toBe(true);
     expect(semver.minVersion(testingRange)!.major).toBe(
       semver.minVersion(common)!.major,

@@ -10,10 +10,12 @@ import type { PluginHost } from './plugin-host.js';
  * `deactivate` as it stops. Its life's other hooks, each optional, since
  * 2.3:
  *
- *   approved -> install({}) -> activate                   its first time
- *   approved -> [data copied] -> install({from}) -> activate  a new version
- *   checkSettings -> saved -> settingsChanged             its settings
- *   deactivate -> uninstall -> its data deleted           removed
+ * ```text
+ * approved -> install({}) -> activate                   its first time
+ * approved -> [data copied] -> install({from}) -> activate  a new version
+ * checkSettings -> saved -> settingsChanged             its settings
+ * deactivate -> uninstall -> its data deleted           removed
+ * ```
  */
 export abstract class PluginBase<TSettings = Record<string, any>> {
   /** The name it is set by: `plugins.<name>` */

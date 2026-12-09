@@ -81,7 +81,7 @@ interface Manifest {
   dependencies?: Record<string, string>;
 }
 
-/** A class's texts in one language, its "@extends" taken in */
+/** A class's texts in one language, its `@extends` taken in */
 interface Texts {
   fields: Record<string, string>;
   /** By the settings' dotted paths */
@@ -129,14 +129,14 @@ export interface LocaleBase {
 
 export interface PackedLocales {
   errors: string[];
-  /** Each language's file as packed: by class, "@extends" taken in */
+  /** Each language's file as packed: by class, `@extends` taken in */
   files: Record<string, Record<string, any>>;
 }
 
 /**
  * Takes the package's locales/ into its manifest's apps, components and
  * plugins. What is wrong - a file not of a language, a class or a setting
- * the package has not, a text not text, an "@extends" not found - told as
+ * the package has not, a text not text, an `@extends` not found - told as
  * errors; what a language lacks of what the code tells, as one warning a
  * language.
  */
@@ -444,7 +444,7 @@ export function packLocales(
 }
 
 /**
- * The texts of classes in one language, their "@extends" taken in: of
+ * The texts of classes in one language, their `@extends` taken in: of
  * the package's own file, and of its registry dependencies' locales/ -
  * each read once
  */
@@ -529,7 +529,7 @@ class Resolver {
     return out;
   }
 
-  /** "Name" of the package `pkg`, or "@vendor/name:Name" of another */
+  /** "Name" of the package `pkg`, or `@vendor/name:Name` of another */
   private _ref(ref: string, pkg: string, stack: string[]): Texts {
     const at = ref.lastIndexOf(':');
     if (at < 0) return this.resolve(pkg, ref, stack);
@@ -565,7 +565,7 @@ class Resolver {
   }
 }
 
-/** A class's texts as packed: "@extends" taken in, settings by path */
+/** A class's texts as packed: `@extends` taken in, settings by path */
 function packedTexts(texts: Texts): Record<string, any> {
   return {
     ...texts.fields,

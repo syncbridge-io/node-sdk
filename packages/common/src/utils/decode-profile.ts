@@ -27,6 +27,7 @@ import {
 import { getModelsDocument } from '../models-document.js';
 import { secretDecryptor, secretEncryptor } from './encrypt-helpers.js';
 import { materializeMetadataSilent } from './materialize-metadata.js';
+import { parseSlotKey } from './slot-entries.js';
 import { hasValueRef } from './value-refs.js';
 
 export interface CodecOptions {
@@ -192,7 +193,6 @@ export function encodeProfileSilent(
 
 /**
  *
- * @private
  */
 function _codecProcessElement<T extends Profile | ProfileComponent>(
   stackExecutor: StackExecutor,
@@ -214,7 +214,13 @@ function _codecProcessElement<T extends Profile | ProfileComponent>(
       profile.components = profile.components || {};
       for (const [k, defComponent] of Object.entries(metadata.components!)) {
         if (!profile.components![k]) {
-          if (defComponent.required) {
+          /* A multiple slot as it is (abstract), its entries by their keys */
+          const empty =
+            !defComponent.multiple ||
+            !Object.keys(profile.components!).some(
+              key => parseSlotKey(key).slot === k && key !== k,
+            );
+          if (defComponent.required && empty) {
             stackExecutor.issues.push(
               new SbValidationError(`Component "${k}" is required`),
             );
