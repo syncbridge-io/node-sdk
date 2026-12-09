@@ -1,6 +1,34 @@
 # Changelog
 
-<!-- rman:documented-up-to 06b4f07dcbe8513c8d52be93d6c89a06c8115822 -->
+<!-- rman:documented-up-to 156c9276d6427ac5cf28f0db3d46893889d926c5 -->
+
+## v2026.12.9-1408 (2026-12-09)
+
+### 📚 Documentation
+
+- security policy, code of conduct and issue templates (2538d4d)
+- pnpm commands, the handoff note and the shared Claude settings (c832f5f)
+- npm, CI and coverage badges in the READMEs (89342ee)
+- the root README's npm badges show @syncbridge/common; build/ ignore line (bb09fe2)
+- write the doc comments as TSDoc reads them (542fee4)
+
+### 🤖 Continuous Integration
+
+- align the workflows with the company templates (fd5437d)
+
+### 🧹 Chores
+
+- sync lockfile [skip ci] (e487329)
+- raise @panates/rman-preset to 2.3.2 (e8e7742)
+- install and publish with pnpm (a139158)
+- align the ignore files with the company templates (0dc3163)
+- align the tsconfig and mocha files with the company templates (5986292)
+- the company's root scripts and prettier config (56393dd)
+- a package's own test script runs its own tests (4b5a992)
+- **deps:** update dependencies with rman deps (42311c8)
+- **deps:** node-events-async 2 (0cadfdc)
+
+---
 
 ## v2026.12.4-734 (2026-12-04)
 
