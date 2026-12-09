@@ -1,6 +1,6 @@
 {
   "name": "@syncbridge/testing",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "description": "Test environment for SyncBridge extension packages",
   "author": "Panates Inc",
   "license": "MIT",
@@ -21,7 +21,7 @@
     "ts-gems": "^4.0.6"
   },
   "peerDependencies": {
-    "@syncbridge/common": "workspace:^2.30.0"
+    "@syncbridge/common": "workspace:^2.34.0"
   },
   "devDependencies": {
     "expect": "^30.5.2"

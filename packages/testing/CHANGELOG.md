@@ -1,6 +1,16 @@
 # Changelog
 
-<!-- rman:documented-up-to c2bd42d207efd6f0ef0b41e4e2df2131c5d9e18b -->
+<!-- rman:documented-up-to 156c9276d6427ac5cf28f0db3d46893889d926c5 -->
+
+## @syncbridge/testing@2.8.0 (2026-12-09)
+
+### ✨ Features
+
+- **testing:** build the entries of a multiple slot, and a component's label (5b4e7bb)
+- **testing:** a component's identity in a built profile (fdbd10b)
+- **testing:** env.update applies a changed profile to an app in the env's network (d497121)
+
+---
 
 ## @syncbridge/testing@2.7.0 (2026-11-27)
 
