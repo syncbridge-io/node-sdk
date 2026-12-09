@@ -279,8 +279,9 @@ export namespace AppWorker {
     'component-added': [info: ComponentInfo];
     /**
      * A component taken away while the app runs - an entry of a hot-plug
-     * slot, removed or disabled - at any depth: about to stop, its last
-     * status still told
+     * slot, removed or disabled - at any depth: told before it stops, so
+     * its last status (`stopped`) comes after this. A host keeping a tree
+     * of the components ignores a status or lines of a path taken away
      */
     'component-removed': [info: ComponentInfo];
     /** An element's glance or activity changed: at most once a second each */
