@@ -8,6 +8,7 @@ import {
   ComponentBase,
   ExtensionRegistry,
   type LogChannel,
+  Profile,
   ServiceStatus,
   type WidgetMetadata,
 } from '@syncbridge/common';
@@ -80,6 +81,8 @@ export class TestEnv {
   protected _channels = new WeakMap<AppBase, Map<string, LogChannel.Entry[]>>();
   /** Each app's dashboards, as SyncBridge would hold them */
   protected _dashboards = new WeakMap<AppBase, TestDashboards>();
+  /** The options each app was created with, for its updates */
+  protected _appOptions = new WeakMap<AppBase, AppFactory.AppOptions>();
   protected _mocks: MockComponent<any>[] = [];
   /** Ends each use of this env's registry as the current one */
   protected _releases: (() => void)[] = [];
@@ -122,13 +125,14 @@ export class TestEnv {
       entries.push(entry);
     };
     const dashboards = new TestDashboards(message => logger.warn(message));
+    const appOptions: AppFactory.AppOptions = {
+      logger,
+      logSink,
+      dashboardSink: op => dashboards.apply(op),
+      dashboardCounters: dashboards.counters,
+    };
     const app = await this._inNetwork(() =>
-      AppFactory.createApp<T>(profile, {
-        logger,
-        logSink,
-        dashboardSink: op => dashboards.apply(op),
-        dashboardCounters: dashboards.counters,
-      }),
+      AppFactory.createApp<T>(profile, appOptions),
     ).catch(e => {
       throw this._explainSerial(e);
     });
@@ -142,6 +146,7 @@ export class TestEnv {
           this._inNetwork(() => (original as any)(...args));
       }
     this._apps.push(app);
+    this._appOptions.set(app, appOptions);
     this._logs.set(app, logger);
     this._channels.set(app, channels);
     return app;
@@ -168,6 +173,42 @@ export class TestEnv {
           (app.statusMessage ? ` - ${app.statusMessage}` : ''),
       );
     return app;
+  }
+
+  /**
+   * Applies a changed profile to an app, as SyncBridge does when its user
+   * saves one: the components it puts in log, write dashboards and listen
+   * and connect in this env's network, as those of create do. `change`
+   * is the app's whole new state, as create takes it, or a profile. An
+   * invalid one fails with the message SyncBridge would give.
+   */
+  async update<T extends AppBase>(
+    app: T,
+    change: ProfileOptions<T> | Profile,
+  ): Promise<void> {
+    const appOptions = this._appOptions.get(app);
+    if (!appOptions)
+      throw new Error(`${app.constructor.name} was not created by this env`);
+    await this.ready();
+    let profile: Profile;
+    /* A profile of another copy of @syncbridge/common is one too */
+    if (change instanceof Profile || 'appUri' in change)
+      profile = change as Profile;
+    else {
+      profile = await buildProfile(
+        this.registry,
+        app.constructor as Type<T>,
+        change,
+      );
+      /* The same worker, as SyncBridge keeps it */
+      const current: Profile | undefined = app[AppFactory.PROFILE_KEY];
+      if (current?.id) profile.id = current.id;
+    }
+    await this._inNetwork(() =>
+      AppFactory.updateApp(app, profile, appOptions),
+    ).catch(e => {
+      throw this._explainSerial(e);
+    });
   }
 
   /**

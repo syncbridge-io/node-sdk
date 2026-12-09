@@ -86,6 +86,26 @@ with its own `values` and `components`. A wrong variable or component name,
 or a value of the wrong type, is a compile error. With `use`, which may be a
 subclass with variables of its own, a component's `values` are not typed.
 
+## env.update(app, change)
+
+Applies a changed profile to an app, as SyncBridge does when its user
+saves one. `change` is the app's whole new state, with the options of
+`env.create`, or a profile. The components it puts in log, write dashboards
+and reach the network as those of `env.create` do, so an entry put in a
+`hotPlug` slot connects to `env.serve`:
+
+```ts
+const lab2 = env.serve({ port: 4102 });
+await env.update(app, {
+  components: {
+    links: { lab1: { values: { port: 4101 } }, lab2: { values: { port: 4102 } } },
+  },
+});
+await lab2.connection();
+```
+
+An invalid change fails with the message SyncBridge would give.
+
 ## env.mock(Component, impl?, { lifecycle? })
 
 A subclass of `Component` standing in for it: the methods in `impl` are
