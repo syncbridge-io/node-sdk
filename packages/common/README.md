@@ -636,6 +636,41 @@ the ones they became; the names are deprecated.
 A subclass has its base's permissions. `spm verify` runs a module under
 the permission model and tells you what it failed to declare.
 
+## Times with their offset
+
+A `Date` holds an instant and no offset, and `toISOString()` writes `Z`:
+the clock a time was made on is lost. `ZonedTime` keeps it. A time is
+written, read and sent on with the UTC offset it was made with, and is
+never turned into the reader's zone.
+
+```ts
+const t = ZonedTime.of(new Date('2026-12-04T10:00:00Z'), 'Europe/Istanbul');
+t.text; // '2026-12-04T13:00:00+03:00'
+t.offsetMinutes; // 180
+t.wallTime; // '2026-12-04T13:00:00'
+ZonedTime.from('2026-12-04T13:00:00+03:00').equals(t); // the same instant
+t.toZone('Europe/Berlin').text; // '2026-12-04T11:00:00+01:00'
+```
+
+- **Not known is not UTC.** A time whose offset is not known
+  (`ZonedTime.unknown(at)`) is written with `Z`. A time made on a UTC clock
+  is written with `+00:00`.
+- `from` takes `YYYY-MM-DDTHH:mm:ss[.fff](Z|±HH:MM)` (`ZonedTime.PATTERN`)
+  and refuses a text with no offset, `-00:00`, or a field out of range
+  (`24:00`, February 30).
+- Compare and sort by `value` or `ZonedTime.compare`, never by `text`.
+- It has no arithmetic. Work out a later time on the instant and make it
+  again, so that it gets the offset of its own date across a DST change:
+  `ZonedTime.of(new Date(t.value.getTime() + ms), zone)`.
+- JSON carries the text. A copy that loses the class (`{ ...t }`,
+  `structuredClone`) is `{ value, offsetMinutes }`. `ZonedTime.revive`
+  makes a `ZonedTime` again from either.
+- `format(options?, locales?)` shows a time on its own clock, or on the
+  viewer's when its offset is not known.
+
+It is in `@syncbridge/common/web` too, and needs `@syncbridge/common`
+2.34.0 or later.
+
 ## Examples
 
 The modules SyncBridge ships are open source:

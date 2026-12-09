@@ -9,6 +9,7 @@ export * from './classes/log-channel-writer.js';
 export * from './classes/runnable.js';
 export * from './classes/sb-error.js';
 export * from './classes/stack-executor.js';
+export * from './classes/zoned-time.js';
 export * from './constants.js';
 export * from './dashboard/counters.js';
 export * from './dashboard/includes.js';
