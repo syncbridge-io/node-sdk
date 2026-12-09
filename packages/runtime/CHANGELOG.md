@@ -1,6 +1,18 @@
 # Changelog
 
-<!-- rman:documented-up-to 282f192e45653f4f083e25575c8c5938d7d994b5 -->
+<!-- rman:documented-up-to 156c9276d6427ac5cf28f0db3d46893889d926c5 -->
+
+## @syncbridge/runtime@2.13.0 (2026-12-09)
+
+### ✨ Features
+
+- **runtime:** tell an entry of a hot-plug slot put in and taken away, and apply profile updates in turn (ac6602b)
+
+### 📚 Documentation
+
+- **runtime:** component-removed comes before the entry's last status (331a30a)
+
+---
 
 ## @syncbridge/runtime@2.12.2 (2026-11-26)
 
