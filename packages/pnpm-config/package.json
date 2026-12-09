@@ -1,6 +1,6 @@
 {
   "name": "@syncbridge/pnpm-config",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "pnpm's config dependency for SyncBridge module repositories: SyncBridge's modules from the registry's npm mirror",
   "author": "Panates Inc",
   "license": "MIT",
