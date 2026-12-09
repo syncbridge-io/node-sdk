@@ -1,6 +1,26 @@
 # Changelog
 
-<!-- rman:documented-up-to 06b4f07dcbe8513c8d52be93d6c89a06c8115822 -->
+<!-- rman:documented-up-to 156c9276d6427ac5cf28f0db3d46893889d926c5 -->
+
+## @syncbridge/common@2.34.0 (2026-12-09)
+
+### ✨ Features
+
+- **common:** a multiple component slot - several components, each an entry by its key (768dd13)
+- **common:** an identity its user gives a component, one entry's alone in a multiple slot (cc51d1f)
+- **common:** a hot-plug multiple slot, its entries put in and taken away as it runs (03b932c)
+- **common:** ZonedTime, a time that keeps the UTC offset it was made with (d1e598a)
+
+### 🐛 Bug Fixes
+
+- **common:** declare tslib, which its built code imports (35b91e5)
+
+### 🧹 Chores
+
+- the company's root scripts and prettier config (56393dd)
+- **deps:** node-events-async 2 (0cadfdc)
+
+---
 
 ## @syncbridge/common@2.33.0 (2026-12-04)
 
