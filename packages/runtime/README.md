@@ -50,8 +50,10 @@ await worker.stop();
 
 Inside the worker, `AppWorker` runs the app: it creates it
 from a profile, updates it when the profile changes (the class cannot
-change), starts and stops it, and emits `status-change` and
-`component-status-change`. The SyncBridge engine's worker and `startWorker`'s
+change), starts and stops it, and emits `status-change`,
+`component-status-change` and `lines-change`. An entry of a hot-plug slot
+put in or taken away as the app runs is told with `component-added` and
+`component-removed`, by its path. The SyncBridge engine's worker and `startWorker`'s
 both run it, each adding only its own messaging and logging.
 
 Once the app has stopped, `endWorker` ends the process - both workers use
