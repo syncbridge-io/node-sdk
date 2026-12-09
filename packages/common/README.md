@@ -159,8 +159,9 @@ const client = Object.values(this.beds).find(c => c.identity === msg.bedId);
 
 Each entry is a component of its own: its path (`beds[bed1]`), its logs
 and its dashboards. A dashboard's `include` that names the slot takes
-every entry. An entry added or removed while the worker runs is applied
-when the worker restarts. `ProfileEditor.addEntry('components/beds', uri,
+every entry. An entry added, removed, disabled or enabled while the worker
+runs is applied when the worker restarts, unless the slot is `hotPlug`
+(below). `ProfileEditor.addEntry('components/beds', uri,
 { label })` adds one, its key made (`newSlotEntryKey`); `slotEntryKey` and
 `parseSlotKey` write and read such keys. A key is letters, digits, `_` and
 `-`. A module using `multiple` needs `@syncbridge/common`
@@ -168,6 +169,31 @@ when the worker restarts. `ProfileEditor.addEntry('components/beds', uri,
 breaking change: move the profiles in `migrateProfile`, with
 `ProfileEditor.move('components/hl7', 'components/beds[bed1]')` - a key
 of your own is fine there.
+
+With `hotPlug: true`, a multiple slot's entries change while the worker
+runs, the others left running. An entry added, or enabled, is initialized,
+put in the record and started; one removed, or disabled, is taken out of
+the record and stopped. Disabling an entry keeps its settings in the
+profile. An entry whose class or a setting that is not `hotPlug` changes
+is stopped and put in anew, by itself; its `label`, its `identity` and its
+`hotPlug` settings change in place. The app is told: `component-added`
+once the entry is initialized and before it starts, to listen to it
+first; `component-removed` once it is out of the record and before it
+stops. Both come from any depth below, so check `component.parent`. A
+module that keeps an entry elsewhere, or listens to one, needs them; one
+that reads the record each time does not. A hot-plug slot needs
+`@syncbridge/common` 2.34.0 or later.
+
+```ts
+@App.UseComponent({ uri: HL7Client.uri, multiple: true, hotPlug: true })
+declare readonly beds: Record<string, HL7Client>;
+
+protected async _init() {
+  await super._init();
+  this.on('component-added', c => c.parent === this && this.listen(c));
+  this.on('component-removed', c => c.parent === this && this.forget(c));
+}
+```
 
 A slot may give the class put in it other defaults for its settings:
 `variables` for every class, `variablesOf` for one class of its `oneOf`

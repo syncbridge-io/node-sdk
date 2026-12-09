@@ -92,6 +92,13 @@ export class ElementComponentMetadata {
   declare multiple?: boolean;
 
   @ApiField({
+    label: 'Hot plug',
+    description:
+      'A `multiple` slot whose entries may be added, removed, disabled or enabled while the worker runs, each started or stopped alone; a setting of an entry that is not hot-plug, changed, restarts that entry alone',
+  })
+  declare hotPlug?: boolean;
+
+  @ApiField({
     label: 'Variables',
     description: 'Variables to be overridden',
   })

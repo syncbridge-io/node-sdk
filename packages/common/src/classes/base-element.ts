@@ -3,6 +3,7 @@ import { type Widget, WIDGET_TONES } from '../decorators/widget.decorator.js';
 import type { ILogger } from '../interfaces/index.js';
 import { ServiceStatus } from '../models/index.js';
 import type { ComponentBase } from './component-base.js';
+import { attachComponent } from './component-links.js';
 import { Runnable } from './runnable.js';
 
 export abstract class BaseElement<
@@ -111,78 +112,8 @@ export abstract class BaseElement<
   }
 
   protected async _init(): Promise<void> {
-    for (const component of Object.values(this.components)) {
-      component.on('component-status-change', (...args) =>
-        this.emitAsyncSafe('component-status-change', ...args),
-      );
-      /* Its lines, and its own components', told up to the app */
-      component.on('line-change', (kind, line) =>
-        this.emitSafe('component-line-change', component, kind, line),
-      );
-      component.on('component-line-change', (...args) =>
-        this.emitSafe('component-line-change', ...args),
-      );
-      /* Those it set before it was listened to: told now */
-      for (const kind of ['glance', 'activity'] as const)
-        if (component[kind])
-          this.emitSafe(
-            'component-line-change',
-            component,
-            kind,
-            component[kind],
-          );
-      component.on('status-change', (status, statusMessage) => {
-        /** Reset counters */
-        this._context.statusIndicators = this._context.statusIndicators || {};
-        Object.keys(ServiceStatus).forEach(key => {
-          this._context.statusIndicators[key] = {
-            count: 0,
-            components: [],
-            componentNames: [],
-          };
-        });
-        Object.values(this.components).forEach(comp => {
-          const counter = this._context.statusIndicators[comp.status];
-          counter.count++;
-          counter.components.push(comp);
-          counter.componentNames.push(comp.name);
-        });
-        const oldStatus = this.status;
-        const oldStatusMessage = this.statusMessage;
-        this._context.calculatedStatus = undefined;
-        this._context.calculatedStatusMessage = undefined;
-        /** If there are one or more unhealthy components, set calculatedStatus to unhealthy */
-        if (
-          this._context.status === ServiceStatus.started ||
-          this._context.status === ServiceStatus.starting
-        ) {
-          for (const _status of [
-            ServiceStatus.unhealthy,
-            ServiceStatus.starting,
-          ]) {
-            for (const cmp of Object.values(this.components)) {
-              if (cmp.status === _status) {
-                this._context.calculatedStatus = _status;
-                if (_status === ServiceStatus.unhealthy)
-                  this._context.calculatedStatusMessage = cmp.statusMessage;
-                break;
-              }
-            }
-          }
-        }
-        this.emitSafe(
-          'component-status-change',
-          component,
-          status,
-          statusMessage,
-        );
-        if (
-          this.status !== oldStatus ||
-          this.statusMessage !== oldStatusMessage
-        )
-          this.onStatusChange();
-      });
-    }
+    for (const component of Object.values(this.components))
+      attachComponent(this, component);
     /** Initialize components first */
     await Promise.all(
       Object.values(this.components).map(component => component.init()),
@@ -224,6 +155,18 @@ export namespace BaseElement {
       statusMessage: string,
     ];
     'values-updated': [string[]];
+    /**
+     * A component put in while it runs - an entry of a hot-plug slot, added
+     * or enabled - at any depth below: initialized, about to start. Its
+     * owner is `component.parent`
+     */
+    'component-added': [component: ComponentBase];
+    /**
+     * A component taken away while it runs - an entry of a hot-plug slot,
+     * removed or disabled - at any depth below: out of its slot already,
+     * about to stop. Its owner is `component.parent`
+     */
+    'component-removed': [component: ComponentBase];
     /** Its glance or its activity changed; `line` none when cleared */
     'line-change': [kind: BaseElement.LineKind, line?: BaseElement.Line];
     /** A component's glance or activity changed, at any depth below */

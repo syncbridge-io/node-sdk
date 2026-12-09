@@ -185,6 +185,7 @@ function _abstractSlot(
     interfaceUri: metadataComponent.interfaceUri,
     ...(metadataComponent.oneOf ? { oneOf: metadataComponent.oneOf } : {}),
     ...(metadataComponent.multiple ? { multiple: true } : {}),
+    ...(metadataComponent.hotPlug ? { hotPlug: true } : {}),
     ...(metadataComponent.label !== undefined
       ? { label: metadataComponent.label }
       : {}),
