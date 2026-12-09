@@ -1,6 +1,6 @@
 import process from 'node:process';
 
-export const version = '2.21.0';
+export const version = '2.22.0';
 
 // Environment variables
 export const NODE_ENV =

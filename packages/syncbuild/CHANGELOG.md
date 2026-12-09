@@ -1,6 +1,18 @@
 # Changelog
 
-<!-- rman:documented-up-to f264b9f851747202557f056df536532a6698da10 -->
+<!-- rman:documented-up-to 156c9276d6427ac5cf28f0db3d46893889d926c5 -->
+
+## @syncbridge/syncbuild@2.22.0 (2026-12-09)
+
+### ✨ Features
+
+- **syncbuild:** a slot turned multiple, or single, is a breaking change (7e5810e)
+
+### 🧹 Chores
+
+- the company's root scripts and prettier config (56393dd)
+
+---
 
 ## @syncbridge/syncbuild@2.21.0 (2026-11-28)
 
