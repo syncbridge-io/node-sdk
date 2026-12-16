@@ -1,6 +1,18 @@
 # Changelog
 
-<!-- rman:documented-up-to 156c9276d6427ac5cf28f0db3d46893889d926c5 -->
+<!-- rman:documented-up-to d442557d53186a5f670bfddefd8861a89e851251 -->
+
+## @syncbridge/common@2.35.0 (2026-12-16)
+
+### ✨ Features
+
+- **common:** a worker's CPU and memory limits in its profile settings (4dbad0f)
+
+### 🔧 Refactoring
+
+- **common:** resource limits take Linux's and systemd's names and units (53bddb9)
+
+---
 
 ## @syncbridge/common@2.34.0 (2026-12-09)
 
