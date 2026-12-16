@@ -1,4 +1,4 @@
-import { ApiField, ComplexType, IntegerType, NumberType } from '@opra/common';
+import { ApiField, ComplexType, IntegerType } from '@opra/common';
 
 /**
  * What a worker may use of its machine's CPU and memory. Each one left out
@@ -13,28 +13,28 @@ export class ProfileResourceOptions {
   }
 
   @ApiField({
-    type: new IntegerType({ minValue: -10, maxValue: 10 }),
-    label: 'CPU priority',
+    type: new IntegerType({ minValue: -19, maxValue: 19 }),
+    label: 'Nice',
     description:
-      'Its turn at the CPU while the machine is busy: -10 the lowest, 0 normal, 10 the highest. Whatever the system, never above SyncBridge itself',
+      'Its nice value, as Linux has it: 0 normal, 19 the lowest priority, -19 the highest. Never above SyncBridge itself, which runs at -20; other systems are given its nearest of their own',
   })
-  priority?: number;
-
-  @ApiField({
-    type: new NumberType({ minValue: 0.01 }),
-    label: 'CPU limit',
-    description:
-      'The most CPU it may use, in cores (0.5 is half of one): over it, it runs slower',
-  })
-  cpuLimit?: number;
+  nice?: number;
 
   @ApiField({
     type: new IntegerType({ minValue: 1 }),
-    label: 'Memory limit',
+    label: 'CPU quota',
     description:
-      'The memory it may hold, in bytes: over it, memory is taken back from it and it runs slower, never ended',
+      "The most CPU it may use, as systemd's CPUQuota: in percent of one core, 100 a whole core, 150 one and a half. Over it, it runs slower",
   })
-  memoryLimit?: number;
+  cpuQuota?: number;
+
+  @ApiField({
+    type: new IntegerType({ minValue: 1 }),
+    label: 'Memory high',
+    description:
+      "The memory, in bytes, over which it is slowed down and its memory taken back, as systemd's MemoryHigh: it is never ended for it",
+  })
+  memoryHigh?: number;
 
   @ApiField({
     type: new IntegerType({ minValue: 1 }),
@@ -48,7 +48,7 @@ export class ProfileResourceOptions {
     type: new IntegerType({ minValue: 1 }),
     label: 'Hard memory limit',
     description:
-      'The memory, in bytes, at which it is ended: the last resort, off unless set',
+      "The memory, in bytes, at which it is ended, as systemd's MemoryMax: the last resort, off unless set",
   })
   memoryMax?: number;
 }

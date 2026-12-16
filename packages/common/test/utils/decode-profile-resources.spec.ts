@@ -25,18 +25,18 @@ describe("A profile's resource limits", () => {
   it('should keep the limits given', () => {
     const decoded = decodeProfile(
       profileWith({
-        priority: -10,
-        cpuLimit: 0.5,
-        memoryLimit: 268435456,
+        nice: -19,
+        cpuQuota: 150,
+        memoryHigh: 268435456,
         memoryWarning: 201326592,
         memoryMax: 536870912,
       }),
     );
     expect(decoded.settings!.resources).toBeInstanceOf(ProfileResourceOptions);
     expect({ ...decoded.settings!.resources }).toEqual({
-      priority: -10,
-      cpuLimit: 0.5,
-      memoryLimit: 268435456,
+      nice: -19,
+      cpuQuota: 150,
+      memoryHigh: 268435456,
       memoryWarning: 201326592,
       memoryMax: 536870912,
     });
@@ -52,12 +52,13 @@ describe("A profile's resource limits", () => {
 
   it('should refuse a limit out of range', () => {
     for (const resources of [
-      { priority: 11 },
-      { priority: -11 },
-      { priority: 1.5 },
-      { cpuLimit: 0 },
-      { memoryLimit: 0 },
-      { memoryLimit: 1.5 },
+      { nice: 20 },
+      { nice: -20 },
+      { nice: 1.5 },
+      { cpuQuota: 0 },
+      { cpuQuota: 50.5 },
+      { memoryHigh: 0 },
+      { memoryHigh: 1.5 },
       { memoryWarning: 0 },
       { memoryMax: -1 },
     ])
