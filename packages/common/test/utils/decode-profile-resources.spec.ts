@@ -1,0 +1,68 @@
+import { expect } from 'expect';
+import {
+  decodeProfile,
+  ExtensionRegistry,
+  ProfileResourceOptions,
+} from '../../src/index.js';
+import { Cmp1Component } from '../_support/cmp1.component.js';
+import { Prc1App } from '../_support/prc1.app.js';
+
+describe("A profile's resource limits", () => {
+  before(async () => {
+    await ExtensionRegistry.registerClass(Cmp1Component);
+    await ExtensionRegistry.registerClass(Prc1App);
+  });
+
+  const profileWith = (resources: any) => ({
+    id: 'worker-1',
+    displayName: 'Worker 1',
+    appUri: Prc1App.uri,
+    values: { var1: 'val1' },
+    components: { cmp1: { uri: Cmp1Component.uri, values: { var1: 'c' } } },
+    settings: { resources },
+  });
+
+  it('should keep the limits given', () => {
+    const decoded = decodeProfile(
+      profileWith({
+        priority: -10,
+        cpuLimit: 0.5,
+        memoryLimit: 268435456,
+        memoryWarning: 201326592,
+        memoryMax: 536870912,
+      }),
+    );
+    expect(decoded.settings!.resources).toBeInstanceOf(ProfileResourceOptions);
+    expect({ ...decoded.settings!.resources }).toEqual({
+      priority: -10,
+      cpuLimit: 0.5,
+      memoryLimit: 268435456,
+      memoryWarning: 201326592,
+      memoryMax: 536870912,
+    });
+  });
+
+  it('should leave a profile without them as it was', () => {
+    const decoded = decodeProfile(profileWith(undefined));
+    expect(decoded.settings!.resources).toBeUndefined();
+    expect({ ...decodeProfile(profileWith({})).settings!.resources }).toEqual(
+      {},
+    );
+  });
+
+  it('should refuse a limit out of range', () => {
+    for (const resources of [
+      { priority: 11 },
+      { priority: -11 },
+      { priority: 1.5 },
+      { cpuLimit: 0 },
+      { memoryLimit: 0 },
+      { memoryLimit: 1.5 },
+      { memoryWarning: 0 },
+      { memoryMax: -1 },
+    ])
+      expect(() => decodeProfile(profileWith(resources))).toThrow(
+        /settings\.resources\./,
+      );
+  });
+});
