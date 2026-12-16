@@ -2,6 +2,7 @@ import { ApiField, ComplexType } from '@opra/common';
 import { ProfileDashboardOptions } from './dashboard-options.js';
 import { ProfileLogOptions } from './log-options.js';
 import { ProfileComponentRecord } from './profile-component.js';
+import { ProfileResourceOptions } from './resource-options.js';
 
 /**
  * ProfileSettings
@@ -41,6 +42,13 @@ export class ProfileSettings {
     description: "The worker's dashboard as its users set it",
   })
   dashboard?: ProfileDashboardOptions;
+
+  @ApiField({
+    label: 'Resources',
+    description:
+      "What the worker may use of its machine's CPU and memory: each one left out not limited",
+  })
+  resources?: ProfileResourceOptions;
 }
 
 /**

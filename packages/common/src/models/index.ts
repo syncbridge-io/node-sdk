@@ -18,3 +18,4 @@ export * from './profile/dashboard-options.js';
 export * from './profile/log-options.js';
 export * from './profile/profile.js';
 export * from './profile/profile-component.js';
+export * from './profile/resource-options.js';
