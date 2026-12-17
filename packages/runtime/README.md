@@ -57,6 +57,13 @@ put in or taken away as the app runs is told with `component-added` and
 entry's last status, `stopped`. The SyncBridge engine's worker and `startWorker`'s
 both run it, each adding only its own messaging and logging.
 
+`AppWorker.tellMemoryPressure` hands the app how short of memory its
+worker is (see `onMemoryPressure` in `@syncbridge/common`), from `start()`
+until `stop()`; before and after it, it is dropped, and so it is for an app
+built on `@syncbridge/common` older than 2.37. A worker of `startWorker`
+takes it as the message `{ type: 'memory', level, used, limit }`, which
+`WorkerProcess.tellMemoryPressure` sends; an older worker ignores it.
+
 Once the app has stopped, `endWorker` ends the process - both workers use
 it. Whatever the app left open (a timer, a socket, a library's pool) would
 only keep a stopped process alive, so the worker does not wait for it: it
