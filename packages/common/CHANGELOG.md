@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 171f56509dc8c8939a768b826f5de155a472ee61 -->
+<!-- rman:documented-up-to 562038466c18b22ce2da61ab04a767c87d890178 -->
+
+## @syncbridge/common@2.37.0 (2026-12-17)
+
+### ✨ Features
+
+- **common:** an app is told its worker's memory pressure (f3982b7)
+
+---
 
 ## @syncbridge/common@2.36.0 (2026-12-17)
 
