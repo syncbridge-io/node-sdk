@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 156c9276d6427ac5cf28f0db3d46893889d926c5 -->
+<!-- rman:documented-up-to 562038466c18b22ce2da61ab04a767c87d890178 -->
+
+## @syncbridge/runtime@2.14.0 (2026-12-17)
+
+### ✨ Features
+
+- **runtime:** hand the host's memory pressure to the running app (941cd07)
+
+---
 
 ## @syncbridge/runtime@2.13.0 (2026-12-09)
 
