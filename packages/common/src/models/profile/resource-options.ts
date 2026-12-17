@@ -1,10 +1,10 @@
 import { ApiField, ComplexType, IntegerType } from '@opra/common';
 
 /**
- * What a worker may use of its machine's CPU and memory. Each one left out
- * is not limited: a worker without them runs as it always has. A limit
- * slows a worker over it, never ends it - but for memoryMax, the last
- * resort.
+ * What a worker may use of its machine's CPU, memory, disk and processes.
+ * Each one left out is not limited: a worker without them runs as it always
+ * has. A limit holds a worker over it back, never ends it - but for
+ * memoryMax, the last resort.
  */
 @ComplexType()
 export class ProfileResourceOptions {
@@ -51,4 +51,20 @@ export class ProfileResourceOptions {
       "The memory, in bytes, at which it is ended, as systemd's MemoryMax: the last resort, off unless set",
   })
   memoryMax?: number;
+
+  @ApiField({
+    type: new IntegerType({ minValue: 1, maxValue: 10000 }),
+    label: 'Disk priority',
+    description:
+      "Its share of the disk while the disk is busy, as systemd's IOWeight: 100 normal, 1 the lowest, 10000 the highest. Honoured only where the disk's scheduler weighs it (BFQ); elsewhere kept and not applied",
+  })
+  ioWeight?: number;
+
+  @ApiField({
+    type: new IntegerType({ minValue: 32 }),
+    label: 'Process limit',
+    description:
+      "The most processes and threads it may have, as systemd's TasksMax. Over it, a new one is refused; the running ones go on. At least 32: a Node worker runs 10-30 threads",
+  })
+  tasksMax?: number;
 }
