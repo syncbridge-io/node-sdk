@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to d442557d53186a5f670bfddefd8861a89e851251 -->
+<!-- rman:documented-up-to 171f56509dc8c8939a768b826f5de155a472ee61 -->
+
+## @syncbridge/common@2.36.0 (2026-12-17)
+
+### ✨ Features
+
+- **common:** a worker's disk priority and process limit in its resource options (f032a84)
+
+---
 
 ## @syncbridge/common@2.35.0 (2026-12-16)
 
