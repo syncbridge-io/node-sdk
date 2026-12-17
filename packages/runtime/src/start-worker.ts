@@ -4,7 +4,11 @@ import { fileURLToPath } from 'node:url';
 import type { Profile, ProfileMigrationStep } from '@syncbridge/common';
 import { LOADER_URL, WORKER_URL } from './paths.js';
 import { type WorkerPlan, writeWorkerPlan } from './plan.js';
-import type { WorkerMessage } from './worker-messages.js';
+import type {
+  HostMessage,
+  MemoryPressure,
+  WorkerMessage,
+} from './worker-messages.js';
 
 export interface StartWorkerOptions {
   plan: WorkerPlan;
@@ -117,6 +121,15 @@ export class WorkerProcess extends EventEmitter {
       this.on('failure', check);
       check();
     });
+  }
+
+  /**
+   * Tells the app how short of memory the worker is, as SyncBridge does
+   * when the level changes: dropped unless the app runs
+   */
+  tellMemoryPressure(pressure: MemoryPressure): void {
+    if (this._child.connected)
+      this._child.send({ type: 'memory', ...pressure } satisfies HostMessage);
   }
 
   /** Stops the app and waits for the worker process to end */

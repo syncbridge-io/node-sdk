@@ -367,6 +367,39 @@ this.setActivity(undefined); // none
   - the last glance stays on the map, marked as old;
   - the activity goes, so set it again when you start.
 
+## Memory pressure
+
+Where its worker's profile sets memory limits, SyncBridge tells the app
+when its worker runs short of memory, and when that is over. Override
+`onMemoryPressure` to use less; the `memory-pressure` event follows it,
+and `memoryPressure` holds the last level, `normal` at start.
+
+```ts
+protected onMemoryPressure(pressure: AppBase.MemoryPressure) {
+  if (pressure.level === 'normal') this.cache.limit = 10_000;
+  else this.cache.clear();
+  this.inbox.paused = pressure.level === 'critical';
+}
+```
+
+| Level      | What it means                                                       |
+| ---------- | ------------------------------------------------------------------- |
+| `warning`  | Over its memory warning. Nothing else is done: a chance to tidy up. |
+| `high`     | Held at its memory ceiling: slowed down, its memory taken back.     |
+| `critical` | At 90% of its hard memory limit: it is ended if it goes on growing. |
+| `normal`   | Over: none of them any longer, for about a minute.                  |
+
+- `used` is its memory in use and `limit` the limit the level is about,
+  in bytes; `normal` has no `limit`.
+- It is told only when the level changes, while it runs.
+- **The app alone is told**, not its components. It decides what each
+  does, such as dropping a cache or taking in less work, through their own
+  methods.
+- An error in `onMemoryPressure` is logged; it never stops the app.
+- In a test, call `app.tellMemoryPressure({ level: 'high', used, limit })`.
+- A worker without memory limits is never told: the app runs as it always
+  has.
+
 ## Logging
 
 `this.logger` writes the element's log. A log channel is a log of its own

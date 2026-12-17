@@ -8,7 +8,8 @@
  * packages and creates the app, without initializing or starting it;
  * sent `load`, it only loads them - a package of components alone; sent
  * `migrate`, it runs the steps' own migrateProfile on the profile and
- * answers it as they left it.
+ * answers it as they left it. Sent `memory` while its app runs, it tells
+ * the app how short of memory it is.
  * Its host gone (crashed, killed) or a stop signal, it stops and ends: it
  * is never left running alone, nor kept by what the app left open.
  */
@@ -28,7 +29,7 @@ import {
   planClasses,
   registerPlanPackages,
 } from './register.js';
-import type { WorkerMessage } from './worker-messages.js';
+import type { HostMessage, WorkerMessage } from './worker-messages.js';
 
 const LEVELS = [
   'fatal',
@@ -179,7 +180,7 @@ process.on('disconnect', end);
 process.on('SIGTERM', end);
 process.on('SIGINT', end);
 
-process.on('message', (msg: any) => {
+process.on('message', (msg: HostMessage) => {
   if (msg?.type === 'start') {
     start(msg.profile).catch(e => send({ type: 'failed', message: text(e) }));
   } else if (msg?.type === 'load') {
@@ -194,6 +195,9 @@ process.on('message', (msg: any) => {
     );
   } else if (msg?.type === 'stop') {
     end();
+  } else if (msg?.type === 'memory') {
+    /* Told while the app runs; before it starts or after it stops, dropped */
+    if (!stopping) worker.tellMemoryPressure(msg).catch(e => logger.error(e));
   }
 });
 process.on('uncaughtException', e =>

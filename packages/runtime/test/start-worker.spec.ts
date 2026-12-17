@@ -45,7 +45,12 @@ function writeLib(dir: string, version: string) {
  * An installed app package depending on `@rt/lib`. Its start runs
  * `startBody`, which sees the `@rt/lib` version it loaded.
  */
-async function writeApp(dir: string, name: string, startBody: string) {
+async function writeApp(
+  dir: string,
+  name: string,
+  startBody: string,
+  members = '',
+) {
   const className = 'RtApp';
   write(
     path.join(dir, 'package.json'),
@@ -65,6 +70,7 @@ export class ${className} extends AppBase {
     ${startBody}
     return super._start(abortSignal);
   }
+  ${members}
 }
 App({ className: '${className}' })(${className});
 `,
@@ -244,6 +250,24 @@ describe('startWorker', function () {
         l => l.level === 'warn' && /left Timeout ×1 open/.test(l.message),
       ),
     ).toBeDefined();
+  });
+
+  it('should tell its app the memory pressure the host sends', async () => {
+    const dir = path.join(root, 'rt__memory@1.0.0');
+    await writeApp(
+      dir,
+      '@rt/memory',
+      '',
+      `onMemoryPressure(p) { this.logger?.info('memory ' + p.level + ' ' + p.used + ' ' + p.limit); }`,
+    );
+    await install(dir);
+    const w = await start('@rt/memory');
+    await w.waitForStatus(['started']);
+    const told = new Promise<string>(resolve =>
+      w.on('log', (l: any) => /^memory /.test(l.message) && resolve(l.message)),
+    );
+    w.tellMemoryPressure({ level: 'high', used: 300, limit: 256 });
+    expect(await told).toBe('memory high 300 256');
   });
 
   it('should report an app that fails to start', async () => {

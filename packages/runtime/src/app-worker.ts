@@ -16,6 +16,7 @@ import {
   type StackExecutor,
 } from '@syncbridge/common';
 import { DashboardCoalescer } from './dashboard-coalescer.js';
+import type { MemoryPressure } from './worker-messages.js';
 
 export interface ComponentStatusInfo {
   componentName: string;
@@ -36,6 +37,9 @@ export interface ElementLinesInfo {
   glance?: BaseElement.Line;
   activity?: BaseElement.Line;
 }
+
+/** The levels of memory pressure an app is told */
+const MEMORY_LEVELS = new Set(['normal', 'warning', 'high', 'critical']);
 
 /** The shortest time between two changes of an element's lines told */
 const LINES_INTERVAL = 1000;
@@ -67,6 +71,8 @@ export class AppWorker extends EventEmitter<AppWorker.Events> {
     string,
     { told: number; timer?: NodeJS.Timeout; element: BaseElement }
   >();
+  /** From start() until stop(): the app is told its memory pressure */
+  protected _running = false;
 
   constructor(readonly options: AppWorker.Options) {
     super();
@@ -151,10 +157,12 @@ export class AppWorker extends EventEmitter<AppWorker.Events> {
       this._tick = setInterval(() => counters.tick(), 1000);
       this._tick.unref();
     }
+    this._running = true;
     this.app.start().catch(() => undefined);
   }
 
   async stop(): Promise<void> {
+    this._running = false;
     await this.app?.stop();
     /* Changes waiting go now, the last as they were */
     for (const [path, entry] of this._lines) {
@@ -167,6 +175,28 @@ export class AppWorker extends EventEmitter<AppWorker.Events> {
     /* What the app counted and wrote as it stopped goes too */
     this._counters?.flush();
     this._dashboard?.stop();
+  }
+
+  /**
+   * Tells the app how short of memory its worker is (`onMemoryPressure`).
+   * Only from start() until stop(), whatever the app's status; dropped
+   * before and after, and when the app's copy of the common package is
+   * older than memory pressure (2.37). A pressure not well formed is dropped too.
+   * Resolves true when the app was told.
+   */
+  async tellMemoryPressure(pressure: MemoryPressure): Promise<boolean> {
+    const app = this.app;
+    if (!this._running || !app) return false;
+    /* An app of common 2.36 or older has none */
+    const tell = (
+      app as { tellMemoryPressure?: (p: MemoryPressure) => Promise<void> }
+    ).tellMemoryPressure;
+    if (typeof tell !== 'function') return false;
+    const { level, used, limit } = pressure || ({} as MemoryPressure);
+    if (!MEMORY_LEVELS.has(level) || !Number.isFinite(used)) return false;
+    if (limit != null && !Number.isFinite(limit)) return false;
+    await tell.call(app, { level, used, limit });
+    return true;
   }
 
   protected _attach(app: AppBase) {
