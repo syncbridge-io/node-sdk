@@ -30,6 +30,8 @@ describe("A profile's resource limits", () => {
         memoryHigh: 268435456,
         memoryWarning: 201326592,
         memoryMax: 536870912,
+        ioWeight: 10000,
+        tasksMax: 32,
       }),
     );
     expect(decoded.settings!.resources).toBeInstanceOf(ProfileResourceOptions);
@@ -39,6 +41,8 @@ describe("A profile's resource limits", () => {
       memoryHigh: 268435456,
       memoryWarning: 201326592,
       memoryMax: 536870912,
+      ioWeight: 10000,
+      tasksMax: 32,
     });
   });
 
@@ -61,6 +65,11 @@ describe("A profile's resource limits", () => {
       { memoryHigh: 1.5 },
       { memoryWarning: 0 },
       { memoryMax: -1 },
+      { ioWeight: 0 },
+      { ioWeight: 10001 },
+      { ioWeight: 1.5 },
+      { tasksMax: 31 },
+      { tasksMax: 64.5 },
     ])
       expect(() => decodeProfile(profileWith(resources))).toThrow(
         /settings\.resources\./,
