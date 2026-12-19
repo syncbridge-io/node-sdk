@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 562038466c18b22ce2da61ab04a767c87d890178 -->
+<!-- rman:documented-up-to df53757a08cd753679f23d71b0e631f61e08f807 -->
+
+## @syncbridge/runtime@2.15.0 (2026-12-19)
+
+### ✨ Features
+
+- **runtime:** tell, at debug level, where each timer left open at a worker's stop was made (733db04)
+
+---
 
 ## @syncbridge/runtime@2.14.0 (2026-12-17)
 
