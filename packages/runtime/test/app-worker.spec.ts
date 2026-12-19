@@ -20,6 +20,11 @@ import {
   type ComponentStatusInfo,
   type ElementLinesInfo,
 } from '../src/index.js';
+import {
+  reportTimeoutSources,
+  timeoutSources,
+  trackTimeoutSources,
+} from '../src/timeout-sources.js';
 
 @Component({ className: 'PwPart' })
 class PwPart extends ComponentBase {
@@ -93,6 +98,37 @@ describe('AppWorker', () => {
   });
 
   afterEach(() => worker.stop());
+
+  it("should note where its timers are made when its logger is at debug: endWorker's report", async () => {
+    const debugged: string[] = [];
+    const debugLogger: ILogger = new Proxy({} as any, {
+      get: (_t, key) =>
+        key === 'level'
+          ? 'debug'
+          : key === 'debug'
+            ? (m: string) => debugged.push(m)
+            : () => debugLogger,
+    });
+    const timer = setTimeout(() => undefined, 0);
+    clearTimeout(timer);
+    expect(timeoutSources()).toBeUndefined();
+    await worker.updateProfile(profile(), debugLogger);
+    const left = setTimeout(() => undefined, 87_654);
+    try {
+      reportTimeoutSources();
+      const mine = debugged.filter(m => m.includes('87654'));
+      expect(mine.length).toBe(1);
+      expect(mine[0]).toContain('app-worker.spec.');
+    } finally {
+      clearTimeout(left);
+      trackTimeoutSources()();
+    }
+  });
+
+  it('should note nothing when its logger is not at debug', async () => {
+    await worker.updateProfile(profile(), logger);
+    expect(timeoutSources()).toBeUndefined();
+  });
 
   it('should create the app from a profile and report its status', async () => {
     const statuses: string[] = [];

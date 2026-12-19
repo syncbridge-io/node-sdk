@@ -1,4 +1,5 @@
 import process from 'node:process';
+import { reportTimeoutSources } from './timeout-sources.js';
 
 /**
  * What a worker process holds of its own: its stdio and IPC pipes, and a
@@ -26,8 +27,18 @@ export function resourcesLeft(
 export interface EndWorkerOptions {
   /** Told what the app left open, if anything: the host's log */
   warn: (message: string) => void;
-  /** Sends what is still queued for the host - log records */
+  /**
+   * Sends what is still queued for the host - log records. Called before
+   * what is left open is counted: a timer waiting to send them is not the
+   * app's
+   */
   flush?: () => void;
+  /**
+   * Told, at debug level, where each timer left open was made, when
+   * `trackTimeoutSources` was armed as the worker started; default, the
+   * sink it was armed with
+   */
+  debug?: (message: string) => void;
   /**
    * How long, at most, the IPC channel is given to deliver what was sent,
    * in ms; default 1000. It ends as soon as it has.
@@ -45,12 +56,16 @@ export interface EndWorkerOptions {
  * regardless, rather than waiting for it.
  */
 export function endWorker(options: EndWorkerOptions): Promise<never> {
+  options.flush?.();
   const left = resourcesLeft();
-  if (left)
+  if (left) {
     options.warn(
       `The app left ${left} open when it stopped: close it in _stop(). The worker ends regardless`,
     );
-  options.flush?.();
+    reportTimeoutSources(options.debug);
+    /* What it told goes out with the rest */
+    options.flush?.();
+  }
   return new Promise<never>(() => {
     const exit = () => {
       if (process.connected) process.disconnect?.();

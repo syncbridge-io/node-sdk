@@ -69,6 +69,16 @@ it. Whatever the app left open (a timer, a socket, a library's pool) would
 only keep a stopped process alive, so the worker does not wait for it: it
 logs a warning naming what was left (`resourcesLeft`), for the module's
 developer to close in `_stop()`, and exits once its messages are delivered.
+What is still queued for the host is flushed before that count, so a timer
+waiting to send log records is not reported as the app's.
+
+To tell which timer was left open, `AppWorker` arms `trackTimeoutSources()`
+when it is given its first profile with a logger at `debug` or `trace`:
+`endWorker` then logs, at debug level, each ref'd timer's delay, whether it
+repeats, and the stack that made it. Every timer made from then on costs a
+stack trace, so it is armed only at those levels; a level raised later finds
+no stacks. A host can also arm it itself, and give `endWorker` a `debug` sink
+of its own.
 
 Requires Node.js 22.15 or later (`module.registerHooks`).
 

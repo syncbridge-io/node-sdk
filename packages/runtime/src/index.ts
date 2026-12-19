@@ -10,5 +10,6 @@ export * from './paths.js';
 export * from './plan.js';
 export * from './register.js';
 export * from './start-worker.js';
+export * from './timeout-sources.js';
 export * from './worker-init.js';
 export type * from './worker-messages.js';

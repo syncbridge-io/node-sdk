@@ -16,6 +16,7 @@ import {
   type StackExecutor,
 } from '@syncbridge/common';
 import { DashboardCoalescer } from './dashboard-coalescer.js';
+import { trackTimeoutSources } from './timeout-sources.js';
 import type { MemoryPressure } from './worker-messages.js';
 
 export interface ComponentStatusInfo {
@@ -53,6 +54,9 @@ const LINES_INTERVAL = 1000;
  *
  * The planned packages must be registered first (`registerPlanPackages`).
  */
+/** The log levels at which a worker notes where its timers are made */
+const DEBUG_LEVELS = new Set(['debug', 'trace']);
+
 export class AppWorker extends EventEmitter<AppWorker.Events> {
   app?: AppBase;
   /** The dashboards' writes gathered for `options.dashboardSink` */
@@ -121,6 +125,10 @@ export class AppWorker extends EventEmitter<AppWorker.Events> {
         code: 'PROFILE_UPDATE_FAILED',
       });
     const oldProfile = this.profile;
+    /* Its first app, at debug: where each timer is made is noted, for
+     * endWorker to tell which ones its app left open */
+    if (!oldProfile && DEBUG_LEVELS.has(logger.level))
+      trackTimeoutSources({ debug: message => logger.debug(message) });
     if (oldProfile && this.app) {
       profile.id = oldProfile.id;
       if (profile.appUri !== oldProfile.appUri) {
