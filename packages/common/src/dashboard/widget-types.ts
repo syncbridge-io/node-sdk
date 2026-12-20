@@ -1,4 +1,8 @@
-import { type Widget, WIDGET_TONES } from '../decorators/widget.decorator.js';
+import {
+  type Widget,
+  WIDGET_COLORS,
+  WIDGET_TONES,
+} from '../decorators/widget.decorator.js';
 import type {
   DataKind,
   WidgetMetadata,
@@ -370,6 +374,14 @@ export function templateIssues(
     )
       issues.push(
         `template ${at}: its tone "${node.tone}" is a tone or binds ${binds}`,
+      );
+    if (
+      node.color != null &&
+      !WIDGET_COLORS.includes(node.color) &&
+      !bindsTo(node.color, scopes)
+    )
+      issues.push(
+        `template ${at}: its color "${node.color}" is one of ${WIDGET_COLORS.join(', ')} or binds ${binds}`,
       );
     if (node.hint != null && !bindsTo(node.hint, scopes))
       issues.push(`template ${at}: its hint "${node.hint}" binds ${binds}`);
