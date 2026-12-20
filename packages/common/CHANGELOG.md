@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 562038466c18b22ce2da61ab04a767c87d890178 -->
+<!-- rman:documented-up-to 36139982e0784cb6fea260f6c00bc06d8af6eb22 -->
+
+## @syncbridge/common@2.38.0 (2026-12-20)
+
+### ✨ Features
+
+- **common:** a template value's own color, apart from its tone (49ab43a)
+
+---
 
 ## @syncbridge/common@2.37.0 (2026-12-17)
 
