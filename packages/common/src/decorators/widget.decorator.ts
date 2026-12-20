@@ -332,7 +332,8 @@ export namespace Widget {
     thresholds?: Thresholds;
     tone?: string;
     /**
-     * A text's, a number's, a badge's or a light's own color: one of
+     * A text's, a number's or a badge's own color - a light shows its
+     * tone alone: one of
      * {@link Widget.Color}, or bound (`row.<field>`, `prop.<name>`). Its
      * tone, when set, wins over it, so an alarm still shows
      */
