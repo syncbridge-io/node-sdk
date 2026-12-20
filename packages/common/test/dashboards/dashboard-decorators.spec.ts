@@ -168,6 +168,32 @@ describe('The core widget types', () => {
     ]);
   });
 
+  it("should take a value's own color - one of the palette, or bound - and refuse another", () => {
+    const issues = (d: Widget.Definition<any>) =>
+      widgetIssues(widgetMetadataOf('w', d), coreWidgetType(d.type));
+    const cards = (color: string) =>
+      Widget.cards({
+        template: {
+          type: 'stack',
+          children: [
+            {
+              type: 'number',
+              value: 'row.hr',
+              color: 'green',
+              tone: 'row.hrTone',
+            },
+            { type: 'text', value: 'row.spo2', color },
+          ],
+        },
+      });
+    expect(issues(cards('blue'))).toEqual([]);
+    expect(issues(cards('row.spo2Color'))).toEqual([]);
+    expect(issues(cards('prop.color'))).toEqual([]);
+    expect(issues(cards('ok'))).toEqual([
+      'template root.1: its color "ok" is one of green, teal, blue, indigo, yellow, orange, red, pink, fuchsia or binds row.<field> or prop.<name>',
+    ]);
+  });
+
   it("should take its texts by language - a title, a unit, a series' label - and refuse one not text", () => {
     const issues = (id: string, d: Widget.Definition<any>) =>
       widgetIssues(widgetMetadataOf(id, d), coreWidgetType(d.type));
