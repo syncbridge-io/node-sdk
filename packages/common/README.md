@@ -557,6 +557,14 @@ declare readonly list: Widget.Table;
 A template node's `tone` may be a tone itself (`tone: 'muted'`). `Bars`'
 and `Pie`'s rows take a `tone` and a `hint` of their own.
 
+A text, number, badge or light node can also have its own steady `color`,
+whatever it tells, as a bedside monitor draws each parameter. The color is
+one of `Widget.Color` (`green`, `teal`, `blue`, `indigo`, `yellow`,
+`orange`, `red`, `pink`, `fuchsia`) or a binding to one. Its tone, when it
+has one, is drawn over it, so an alarm still shows:
+`{ type: 'number', value: 'row.hr', color: 'green', tone: 'row.hrTone' }`.
+Needs `@syncbridge/common` 2.38.0.
+
 `attend` draws attention to a widget, a table's row or a row's field,
 whenever the worker decides - a value changed, or did not change for
 too long:

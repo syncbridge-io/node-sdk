@@ -109,6 +109,22 @@ export const WIDGET_TONES: readonly Widget.Tone[] = [
   'error',
 ];
 
+/**
+ * The colors a template's value can be drawn in, apart from its tone: the
+ * web UI's palette, read in light and dark
+ */
+export const WIDGET_COLORS: readonly Widget.Color[] = [
+  'green',
+  'teal',
+  'blue',
+  'indigo',
+  'yellow',
+  'orange',
+  'red',
+  'pink',
+  'fuchsia',
+];
+
 /** How a widget, a row or a row's field draws attention, until cleared */
 export const WIDGET_ATTENTIONS: readonly Widget.Attention[] = [
   'highlight',
@@ -229,6 +245,22 @@ export namespace Widget {
   export type Tone = 'muted' | 'ok' | 'info' | 'accent' | 'warning' | 'error';
 
   /**
+   * A value's own steady color, whatever it tells - a heart rate green, an
+   * SpO2 blue, as a bedside monitor draws them. Its tone, when it has one,
+   * is drawn over it
+   */
+  export type Color =
+    | 'green'
+    | 'teal'
+    | 'blue'
+    | 'indigo'
+    | 'yellow'
+    | 'orange'
+    | 'red'
+    | 'pink'
+    | 'fuchsia';
+
+  /**
    * highlight: a steady glow; pulse: a glow coming and going - steady
    * where the viewer asks for less motion
    */
@@ -275,7 +307,8 @@ export namespace Widget {
   /**
    * A template's node: the web UI's primitives, nothing of the app's code.
    * `value` binds what it shows: `row.<field>`, `prop.<name>`; `tone` its
-   * tone, bound so or one of the tones; `hint` binds its hint
+   * tone, bound so or one of the tones; `color` its own color, bound so or
+   * one of the colors; `hint` binds its hint
    */
   export interface TemplateNode {
     type:
@@ -298,6 +331,12 @@ export namespace Widget {
     /** @deprecated A tone bound: `tone: 'row.<field>'` */
     thresholds?: Thresholds;
     tone?: string;
+    /**
+     * A text's, a number's, a badge's or a light's own color: one of
+     * {@link Widget.Color}, or bound (`row.<field>`, `prop.<name>`). Its
+     * tone, when set, wins over it, so an alarm still shows
+     */
+    color?: Color | (string & {});
     hint?: string;
     columns?: number;
     direction?: 'row' | 'column';
