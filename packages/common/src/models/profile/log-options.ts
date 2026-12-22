@@ -1,4 +1,4 @@
-import { ApiField, ArrayType, ComplexType } from '@opra/common';
+import { ApiField, ArrayType, ComplexType, IntegerType } from '@opra/common';
 import { LogLevel } from '../enums/log-level.js';
 
 /**
@@ -12,6 +12,12 @@ export class LogChannelSettings {
 
   @ApiField({ description: 'Whether the channel writes' })
   enabled?: boolean;
+
+  @ApiField({
+    description:
+      'The time a channel that is on writes until, with its UTC offset: 2026-12-22T23:15:00+03:00. No end when not given. It never turns a channel on',
+  })
+  enabledUntil?: string;
 
   @ApiField({ description: 'Level threshold of a text channel' })
   level?: LogLevel;
@@ -80,4 +86,12 @@ export class ProfileLogOptions extends LogOptions {
     description: 'Determines if logs will be piped to application terminal',
   })
   pipeToMain?: boolean;
+
+  @ApiField({
+    type: new IntegerType({ minValue: 1 }),
+    label: 'Max Size',
+    description:
+      "The most the worker's log may take on disk, in bytes; the server's setting when not given",
+  })
+  maxSize?: number;
 }

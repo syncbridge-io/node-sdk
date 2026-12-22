@@ -416,6 +416,14 @@ declare readonly ioLog: LogChannel;
 this.ioLog.info('Sent', { bytes: 42 });
 ```
 
+A profile sets each channel under `settings.logs.channels`. With
+`enabledUntil` a channel that is on writes until that time, given with its
+UTC offset (`2026-12-22T23:15:00+03:00`), and then stops by itself; it
+never turns a channel on. `ioLog.enabled` tells whether it writes now, so
+read it each time rather than keep it. A worker's own `settings.logs`
+also takes `maxSize`, the most its log may take on disk, in bytes, which
+the engine applies. Both need `@syncbridge/common` 2.39.0.
+
 ## Dashboards
 
 A dashboard is a screen of the worker's page, filled live as it runs: its
