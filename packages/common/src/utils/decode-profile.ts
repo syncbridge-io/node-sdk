@@ -16,6 +16,7 @@ import {
 } from 'valgen';
 import { SbValidationError } from '../classes/sb-error.js';
 import { StackExecutor } from '../classes/stack-executor.js';
+import { ZonedTime } from '../classes/zoned-time.js';
 import {
   AppMetadata,
   ElementComponentMetadata,
@@ -201,6 +202,7 @@ function _codecProcessElement<T extends Profile | ProfileComponent>(
   profile: T,
   options?: CodecOptions,
 ): void {
+  _checkLogTimes(stackExecutor, profile);
   if (codec === 'decode') _checkLogChannels(stackExecutor, metadata, profile);
   profile.values = profile.values || {};
   if (metadata.variables) {
@@ -239,6 +241,30 @@ function _codecProcessElement<T extends Profile | ProfileComponent>(
       }
     });
   } else delete profile?.components;
+}
+
+/**
+ * Refuses a log channel's end that is not a time with its offset. An
+ * error, unlike a name not known: taken as no end, the channel would fill
+ * the disk it is limited for
+ */
+function _checkLogTimes(
+  stackExecutor: StackExecutor,
+  profile: Profile | ProfileComponent,
+) {
+  const at = stackExecutor.stack.join('/');
+  for (const [name, settings] of Object.entries(
+    profile.settings?.logs?.channels || {},
+  )) {
+    if (settings?.enabledUntil == null) continue;
+    try {
+      ZonedTime.from(settings.enabledUntil);
+    } catch (e) {
+      const issue: any = new SbValidationError((e as Error).message);
+      issue.location = `${at ? at + '/' : ''}settings/logs/channels/${name}/enabledUntil`;
+      stackExecutor.issues.push(issue);
+    }
+  }
 }
 
 /**
