@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to e63bf3d76657fc62400c3ace74cf46d1fa139822 -->
+<!-- rman:documented-up-to e3ab90c56486b9c27666042d89f1dc2980347dfb -->
+
+## @syncbridge/common@2.39.0 (2026-12-22)
+
+### ✨ Features
+
+- **common:** a log channel's end time, enabledUntil, and a worker log's maxSize (66b829b)
+
+---
 
 ## @syncbridge/common@2.38.1 (2026-12-22)
 
