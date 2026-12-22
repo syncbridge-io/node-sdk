@@ -1,6 +1,18 @@
 # Changelog
 
-<!-- rman:documented-up-to 36139982e0784cb6fea260f6c00bc06d8af6eb22 -->
+<!-- rman:documented-up-to e63bf3d76657fc62400c3ace74cf46d1fa139822 -->
+
+## @syncbridge/common@2.38.1 (2026-12-22)
+
+### 🐛 Bug Fixes
+
+- **common:** a setting overridden in a subclass keeps its value when others are declared after it (7529370)
+
+### 📚 Documentation
+
+- **common:** a template's light shows its tone alone, no color (71ff5e7)
+
+---
 
 ## @syncbridge/common@2.38.0 (2026-12-20)
 
