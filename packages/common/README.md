@@ -557,7 +557,7 @@ declare readonly list: Widget.Table;
 A template node's `tone` may be a tone itself (`tone: 'muted'`). `Bars`'
 and `Pie`'s rows take a `tone` and a `hint` of their own.
 
-A text, number, badge or light node can also have its own steady `color`,
+A text, number or badge node can also have its own steady `color`,
 whatever it tells, as a bedside monitor draws each parameter. The color is
 one of `Widget.Color` (`green`, `teal`, `blue`, `indigo`, `yellow`,
 `orange`, `red`, `pink`, `fuchsia`) or a binding to one. Its tone, when it

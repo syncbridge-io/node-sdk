@@ -82,13 +82,10 @@ export function DefineVariable(options: DefineVariable.Options = {}) {
       );
     metadata = omitUndefined(metadata, 'full');
 
-    const metadataRecord: DefineVariable.Options = Reflect.hasOwnMetadata(
-      VARIABLE_CONTAINER,
-      target,
-    )
-      ? Reflect.getMetadata(VARIABLE_CONTAINER, target)
-      : {};
-    merge(metadataRecord, baseMetadata);
+    /* The base's settings are taken in once, with the class's first: taken
+     * again, they would undo what the class has told over them since */
+    const metadataRecord: DefineVariable.Options =
+      Reflect.getOwnMetadata(VARIABLE_CONTAINER, target) ?? baseMetadata;
     metadataRecord[propertyKey] = metadata;
     Reflect.defineMetadata(VARIABLE_CONTAINER, metadataRecord, target);
   };
