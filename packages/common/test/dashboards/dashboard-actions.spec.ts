@@ -143,6 +143,9 @@ class TextInput {
 class LimitVariables {
   @DefineVariable({ type: VariableType.Number, maxValue: 9 })
   declare tries?: number;
+
+  @DefineVariable({ type: VariableType.Number, integer: true })
+  declare count?: number;
 }
 
 class PlainInput {
@@ -579,22 +582,30 @@ describe("A card's actions", () => {
           requests.push(JSON.parse(JSON.stringify(r)));
           expect(requests.at(-1)).toEqual(r);
           return requests.length === 1
-            ? { serial: '1', code: 'a', limits: { tries: 10 } }
-            : { serial: '12', code: 'A', limits: { tries: '3' } };
+            ? { serial: '1', code: 'a', limits: { tries: 10, count: 2.5 } }
+            : { serial: '12', code: 'A', limits: { tries: '3', count: 2 } };
         },
       );
       expect(requests[0].values).toEqual({ serial: '7' });
       expect(requests[0].variables).toMatchObject({
         serial: { type: 'bigint', default: '5', minValue: '2' },
         code: { pattern: '/^[A-Z]+$/' },
-        limits: { type: 'nested', variables: { tries: { maxValue: 9 } } },
+        limits: {
+          type: 'nested',
+          variables: { tries: { maxValue: 9 }, count: { integer: true } },
+        },
       });
       expect(requests[1].issues!.map(i => i.field)).toEqual([
         'serial',
         'code',
         'limits.tries',
+        'limits.count',
       ]);
-      expect(got).toEqual({ serial: 12n, code: 'A', limits: { tries: 3 } });
+      expect(got).toEqual({
+        serial: 12n,
+        code: 'A',
+        limits: { tries: 3, count: 2 },
+      });
     });
 
     it("should turn an answer given as text into its field's type, a choice into its own value, a list's items too", async () => {

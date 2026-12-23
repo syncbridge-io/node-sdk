@@ -224,6 +224,7 @@ property's TypeScript type when not given. Some options:
 | `enumSource` | Values SyncBridge fills in from the server it runs on: `EnumSource.SerialPorts`, `EnumSource.NetworkAddresses` |
 | `format`, `pattern` | A string's format (`url`, `email`, `date-time`...) or pattern |
 | `minValue`, `maxValue` | A number's range |
+| `integer` | A `Number` takes whole numbers only, as a port or a count is: a fraction is refused, not rounded. Needs `@syncbridge/common` 2.43.0 |
 | `isArray` | A list of values |
 | `hotPlug` | A change applies while running, without a restart |
 | `managed` | The worker may add rows to the list itself, and change the fields it names: [see below](#a-worker-changing-its-own-configuration) |
@@ -386,6 +387,11 @@ class EfficiaCmApp extends AppBase {
 a class, a slot, a setting or a choice gone with nothing declared, or a
 setting newly required with no default, refuses a version that is not a
 major (a 0.x minor counts as one), and is told in a major.
+
+It does not compare a setting's rules. One made stricter - a `minValue`
+raised, `integer` set - refuses the values saved before that break it, and
+the worker does not start until they are corrected. Correct them in
+`migrateProfile` where the right value is known: a count of 3.5 to 4.
 
 ## Lifecycle
 

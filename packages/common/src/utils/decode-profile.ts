@@ -484,6 +484,9 @@ function _codecValues(
           if (defVariable.type === VariableType.String) {
             if (defVariable.pattern) fns.push(vg.matches(defVariable.pattern));
           }
+          /* Refused, not rounded: a port or an id rounded is another one */
+          if (defVariable.type === VariableType.Number && defVariable.integer)
+            fns.push(vg.isInteger());
           if (defVariable.minValue != null)
             fns.push(vg.isGte(defVariable.minValue));
           if (defVariable.maxValue != null)
