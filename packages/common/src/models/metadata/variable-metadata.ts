@@ -178,6 +178,12 @@ export class VariableMetadata {
   declare maxValue?: string | number;
 
   @ApiField({
+    description:
+      'Whether only whole numbers are taken: a fraction is refused, not rounded. Default: fractions are taken. Available if type is number',
+  })
+  declare integer?: boolean;
+
+  @ApiField({
     description: 'Width of the variable in the UI',
   })
   declare displayWidth?: number;
