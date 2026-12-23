@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 156c9276d6427ac5cf28f0db3d46893889d926c5 -->
+<!-- rman:documented-up-to 80a8f410ed309961688ab044ca63264cd846b4bf -->
+
+## @syncbridge/testing@2.9.0 (2026-12-23)
+
+### ✨ Features
+
+- **testing:** a widget's hint by language, as it was written (5ef4493)
+
+---
 
 ## @syncbridge/testing@2.8.0 (2026-12-09)
 
