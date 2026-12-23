@@ -142,7 +142,7 @@ function managedProblem(
       ? (v.variables[unique] as VariableMetadata)
       : undefined;
   if (!field) return `its unique, "${unique ?? ''}", is not a field of its row`;
-  if ((field.type !== 'string' && field.type !== 'number') || field.isArray)
+  if (!['string', 'number', 'integer'].includes(field.type!) || field.isArray)
     return `its unique, "${unique}", needs to be a text or a number`;
   if (!field.required) return `its unique, "${unique}", needs to be required`;
   for (const name of v.managed?.update || []) {
