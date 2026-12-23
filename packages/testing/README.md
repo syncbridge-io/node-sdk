@@ -106,6 +106,22 @@ await lab2.connection();
 
 An invalid change fails with the message SyncBridge would give.
 
+A row an element adds to its own configuration (`addConfigRow`), or changes
+(`updateConfigRow`), is saved as SyncBridge saves it - none twice by its
+`unique` value, none past the list's `maxOccurs` or 1000 - and comes to the
+app as an update of its own right after:
+
+```ts
+const updated = env.waitForEvent(app, 'values-updated');
+expect(await app.addConfigRow('tests', { code: 'GLU', name: 'Glucose' })).toEqual({
+  added: true,
+});
+await updated;
+expect(app.values.tests).toHaveLength(1);
+```
+
+Needs `@syncbridge/common` 2.42.0.
+
 ## env.mock(Component, impl?, { lifecycle? })
 
 A subclass of `Component` standing in for it: the methods in `impl` are
@@ -286,13 +302,22 @@ expect(env.dashboardIssues(app)).toEqual({});
 - `env.dashboard(app, 'meter/rate')`: a widget's data by its path - a
   component's `io/device/errors` - as `{ kind: 'value', value }`,
   `{ kind: 'series', series: { in: [[at, value], ...] } }`,
-  `{ kind: 'table', rows: [{ key, row }] }` or
+  `{ kind: 'table', rows: [{ key, row }] }` - with the `actions` each row
+  has, where its cards declare any - or
   `{ kind: 'feed', rows: [{ at, row }] }`
 - `env.flushCounts(app)`: what its charts counted (`count()`) written
   as points now, each series' sum as one - SyncBridge writes them each
   interval; a test reads them after this
 - `env.definedWidgets(app, 'meter')`: the widgets the app defined as it
   ran (`this.meter.define(...)`)
+- `await env.runAction(app, 'ops/beds', 'bed-3', 'inspect', { user, answers })`:
+  runs an action of a card on its row, as its user does, and gives what its
+  handler answers (`{ message }`). It fails with an error of a
+  `DashboardActionError` code: `DASHBOARD_ACTION_NOT_OFFERED`,
+  `DASHBOARD_ACTION_ROW_GONE`, or `DASHBOARD_ACTION_FAILED` with the
+  handler's own message. `answers` are what the user answers to each `ask`,
+  in order - the fields' values, `true` for a yes, `undefined` for giving
+  up - or a function given what was asked. Needs `@syncbridge/common` 2.42.0
 - `env.dashboardIssues(app)`: what is wrong with its widgets'
   definitions, by path - SyncBridge would draw none of them; also written
   to `env.logs(app)` as warnings

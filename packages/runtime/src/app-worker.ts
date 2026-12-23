@@ -1,9 +1,14 @@
 import { EventEmitter } from 'node:events';
+import * as sdk from '@syncbridge/common';
 import {
   type AppBase,
   AppFactory,
   type BaseElement,
   type ComponentBase,
+  type ConfigChanger,
+  type DashboardActionRequest,
+  type DashboardActions,
+  type DashboardAsk,
   DashboardCounters,
   type DashboardOp,
   type DashboardSink,
@@ -14,6 +19,7 @@ import {
   SbError,
   type ServiceStatus,
   type StackExecutor,
+  type Widget,
 } from '@syncbridge/common';
 import { DashboardCoalescer } from './dashboard-coalescer.js';
 import { trackTimeoutSources } from './timeout-sources.js';
@@ -64,6 +70,8 @@ export class AppWorker extends EventEmitter<AppWorker.Events> {
   /** The charts' counts, written as points by the tick while it runs */
   protected _counters?: DashboardCounters;
   protected _tick?: NodeJS.Timeout;
+  /** The cards' actions, where the host knows them */
+  protected _actions?: DashboardActions;
   /**
    * The profile updates, one after another: one waits for an entry of a
    * hot-plug slot taken away to stop, and the next is compared with what
@@ -86,6 +94,16 @@ export class AppWorker extends EventEmitter<AppWorker.Events> {
         options.dashboardInterval,
       );
       this._counters = new DashboardCounters(this._dashboardSink);
+      if (options.dashboardActions) {
+        /* Not imported by name: a common older than actions (2.42) has none,
+         * and a worker that asks for none still starts with it */
+        const { DashboardActions: Actions } = sdk as Partial<typeof sdk>;
+        if (!Actions)
+          throw new Error(
+            "Cards' actions need @syncbridge/common 2.42 or newer: the worker has an older one",
+          );
+        this._actions = new Actions();
+      }
     }
   }
 
@@ -140,8 +158,10 @@ export class AppWorker extends EventEmitter<AppWorker.Events> {
         logger,
         logSink: this.options.logSink,
         packetCapture: this.options.packetCapture,
+        changeConfig: this.options.changeConfig,
         dashboardSink: this._dashboardSink,
         dashboardCounters: this._counters,
+        dashboardActions: this._actions,
       });
     }
     const r = await AppFactory.createAppSilent(profile, {
@@ -149,8 +169,10 @@ export class AppWorker extends EventEmitter<AppWorker.Events> {
       dataDirectory: this.options.dataDirectory,
       logSink: this.options.logSink,
       packetCapture: this.options.packetCapture,
+      changeConfig: this.options.changeConfig,
       dashboardSink: this._dashboardSink,
       dashboardCounters: this._counters,
+      dashboardActions: this._actions,
     });
     if (r.result) this._attach(r.app);
     return r;
@@ -166,11 +188,14 @@ export class AppWorker extends EventEmitter<AppWorker.Events> {
       this._tick.unref();
     }
     this._running = true;
+    this._actions?.open();
     this.app.start().catch(() => undefined);
   }
 
   async stop(): Promise<void> {
     this._running = false;
+    /* What an action asked its user is answered by none: nothing waits on it */
+    this._actions?.close();
     await this.app?.stop();
     /* Changes waiting go now, the last as they were */
     for (const [path, entry] of this._lines) {
@@ -205,6 +230,23 @@ export class AppWorker extends EventEmitter<AppWorker.Events> {
     if (limit != null && !Number.isFinite(limit)) return false;
     await tell.call(app, { level, used, limit });
     return true;
+  }
+
+  /**
+   * Runs an action of a card on its row, for a user: the action's `when`
+   * asked again, then the app's handler. `ask` carries what the handler
+   * asks of the user, as plain data, and answers as the user did; an answer
+   * its variables or choices refuse is asked again, with `issues`. Fails
+   * with an SbError of a `DashboardActionError` code. Needs
+   * `options.dashboardActions`
+   */
+  async runDashboardAction(
+    request: DashboardActionRequest,
+    options: { ask?: DashboardAsk } = {},
+  ): Promise<Widget.ActionResult> {
+    if (!this._actions)
+      throw new Error('This worker was started without dashboard actions');
+    return this._actions.run(request, options);
   }
 
   protected _attach(app: AppBase) {
@@ -298,10 +340,24 @@ export namespace AppWorker {
     /** The interval, in milliseconds: default 1000, at least 250 */
     dashboardInterval?: number;
     /**
+     * Whether the host knows cards' actions: each row of a widget that
+     * declares any is then sent with those it has, and `actions` operations
+     * come. Without it, neither is sent
+     */
+    dashboardActions?: boolean;
+    /**
      * Opens a network interface's capture for the app's components; without
      * it, none is
      */
     packetCapture?: PacketCapture;
+    /**
+     * Changes the worker's saved configuration, for `addConfigRow` and
+     * `updateConfigRow` of the app and its components: it resolves once saved, not waiting for
+     * `updateProfile` with it - the module may await both. Its error's
+     * `code`, of ConfigChangeError, reaches the module. Without it, they
+     * are refused as not supported
+     */
+    changeConfig?: ConfigChanger;
   }
 
   export interface Events {

@@ -67,6 +67,54 @@ describe('A test env reading dashboards', () => {
     ).toBe(true);
   });
 
+  describe('running an action of a card', () => {
+    it('should show the actions of each row, and run one with the answers the test gives', async () => {
+      const app = await env.start(MeterApp);
+      app.read('a', 10);
+      expect(env.dashboard(app, 'meter/cards')).toEqual({
+        kind: 'table',
+        rows: [{ key: 'a', row: { name: 'a' }, actions: ['rename'] }],
+      });
+      expect(
+        await env.runAction(app, 'meter/cards', 'a', 'rename', {
+          user: 'ayse',
+          answers: [{ name: 'Bed 3' }],
+        }),
+      ).toEqual({ message: 'Renamed by ayse' });
+      expect(env.dashboard(app, 'meter/cards')).toMatchObject({
+        rows: [{ row: { name: 'Bed 3' } }],
+      });
+      expect(
+        await env.runAction(app, 'meter/cards', 'a', 'rename', {
+          answers: request => {
+            expect(request.values).toEqual({ name: 'Bed 3' });
+            return undefined;
+          },
+        }),
+      ).toEqual({});
+      expect(env.dashboardIssues(app)).toEqual({});
+    });
+
+    it('should fail as SyncBridge would, and tell an answer missing or refused', async () => {
+      const app = await env.start(MeterApp);
+      app.read('a', 10);
+      const rename = (options?: any, key = 'a') =>
+        env.runAction(app, 'meter/cards', key, 'rename', options);
+      await expect(rename({}, 'z')).rejects.toMatchObject({
+        code: 'DASHBOARD_ACTION_ROW_GONE',
+      });
+      await expect(rename()).rejects.toThrow(
+        /asked its user, and the test gives no answer/,
+      );
+      await expect(rename({ answers: [{}] })).rejects.toThrow(
+        /The answer was refused: name: /,
+      );
+      await expect(rename({ answers: () => ({}) })).rejects.toThrow(
+        /The answers were refused: name: /,
+      );
+    });
+  });
+
   it('should hold a text by language as it was written, no language picked', () => {
     const d = new TestDashboards();
     d.apply({
