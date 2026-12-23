@@ -68,6 +68,19 @@ describe('The core widget types', () => {
     ).toEqual(['"cardWidth" is one of s, m, l']);
   });
 
+  it("should take the cards' ground, default or dark", () => {
+    const template = { type: 'text' as const, value: 'row.name' };
+    const dark = Widget.cards({ template, surface: 'dark' });
+    expect(dark.properties).toEqual({ template, surface: 'dark' });
+    expect(
+      widgetIssues(widgetMetadataOf('c', dark), coreWidgetType(dark.type)),
+    ).toEqual([]);
+    const black = Widget.cards({ template, surface: 'black' as any });
+    expect(
+      widgetIssues(widgetMetadataOf('c', black), coreWidgetType(black.type)),
+    ).toEqual(['"surface" is one of default, dark']);
+  });
+
   it("should keep a widget's order and position, and refuse an order not whole or a position not flexible or fixed", () => {
     const placed = Widget.stat({ order: -1, position: 'fixed' });
     expect(placed).toMatchObject({ order: -1, position: 'fixed' });

@@ -168,6 +168,7 @@ export const CORE_WIDGET_TYPES: readonly WidgetTypeSpec[] = [
     properties: {
       template: { type: 'template', required: true },
       cardWidth: { type: 'string', values: ['s', 'm', 'l'] },
+      surface: { type: 'string', values: ['default', 'dark'] },
       cardTone: { type: 'string' },
       cardHint: { type: 'string' },
     },

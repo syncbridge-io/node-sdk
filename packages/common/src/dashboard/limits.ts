@@ -28,7 +28,7 @@ export const DASHBOARD_LIMITS = {
   keyLength: 200,
   /** A value or a row as JSON, in bytes */
   itemBytes: 4096,
-  /** A value's hint, in characters */
+  /** A value's hint, in characters: each language's, `itemBytes` for all */
   hintLength: 500,
   /** An attention's duration, in seconds: least, most */
   attentionMin: 1,

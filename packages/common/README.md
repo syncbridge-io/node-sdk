@@ -477,7 +477,7 @@ A widget holds its data, of one of four kinds whatever it looks like:
 | --- | --- | --- |
 | value | `set(value, { tone?, hint? })` | `Stat`, `Status` (`set('warning', 'Slow')`), `Gauge`, `Progress` |
 | series | `point(series, value, at?)`, `count(series, amount?)`, `clear(series?)` | `Chart`: `style` line, area, bar or stacked |
-| table | `upsert(key, row)`, `remove(key)`, `replace(rows)`, `clear()` | `Table`, `Cards` (a `template` per row, `cardWidth` s, m or l), `Bars`, `Pie` |
+| table | `upsert(key, row)`, `remove(key)`, `replace(rows)`, `clear()` | `Table`, `Cards` (a `template` per row, `cardWidth` s, m or l, `surface` default or dark), `Bars`, `Pie` |
 | feed | `append(row)`, `clear()` | `Feed`: its newest rows |
 
 - A chart keeps its last 200 points per series unless told (`points`,
@@ -517,6 +517,24 @@ A widget holds its data, of one of four kinds whatever it looks like:
   `labels` for its series - are in the package's language, translated in
   `locales/` as its settings' are (`@syncbridge/syncbuild`'s README), or
   told by language in the code: `title: { en: 'Traffic', tr: 'Trafik' }`.
+- A text in the data - a stat's value, a status's `text`, a `hint`, a
+  row's field - is not translated in `locales/`. Written by language, each
+  viewer reads it in their own (else in its base language, in English, the
+  first given); in a test it reads as it was written:
+
+  ```ts
+  const none = { en: 'No patient', tr: 'Hasta yok' };
+  this.monitor.patient.set(none);
+  this.monitor.link.set('warning', { text: { en: 'Slow', tr: 'Yavaş' } });
+  this.monitor.beds.upsert('bed-3', { patient: none });
+  ```
+
+  A value or a row is at most 4 KB with all its languages.
+  `isTextByLanguage` tells such a value from any other. Needs
+  `@syncbridge/common` 2.41.0.
+- `Cards` with `surface: 'dark'` stand on a dark ground, in the light
+  theme too, as a bedside monitor's screen. Needs `@syncbridge/common`
+  2.41.0.
 - A write is checked where it is made: one of the wrong kind or over a
   bound is refused in the element's log, once, and never thrown.
   SyncBridge gathers the writes and sends them at most once a second.
@@ -542,9 +560,9 @@ this.monitor.hr.set(72); // its tone and hint go with a set without them
   color, not a meaning; none, drawn neutral. A status's tone is its
   status.
 - `hint`: why the value is what it is, shown by an (i) beside it on
-  hover, focus or tap. Plain text, at most 500 characters. It is data,
-  not translated in `locales/`; a widget's `description` tells what the
-  widget is.
+  hover, focus or tap. Plain text, at most 500 characters, or text by
+  language: 500 each, 4 KB in all. It is data, not translated in
+  `locales/`; a widget's `description` tells what the widget is.
 
 A row holds its tones and hints in its own fields, and the widget says
 which field is which:
