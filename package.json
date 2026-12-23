@@ -2,7 +2,7 @@
   "name": "syncbridge-node-sdk",
   "description": "SyncBridge's Node.js SDK: the libraries and tools to build, test and publish SyncBridge modules",
   "private": true,
-  "version": "2026.12.23-1609",
+  "version": "2026.12.23-1615",
   "license": "MIT",
   "packageManager": "pnpm@12.10.1",
   "engines": {

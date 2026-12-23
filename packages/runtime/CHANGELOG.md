@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to df53757a08cd753679f23d71b0e631f61e08f807 -->
+<!-- rman:documented-up-to ad3d4d32b043776afb423696d7af8c10a838b6e8 -->
+
+## @syncbridge/runtime@2.16.0 (2026-12-23)
+
+### ✨ Features
+
+- **common:** let a worker add and change its own configuration rows (86f4b3c)
+
+---
 
 ## @syncbridge/runtime@2.15.0 (2026-12-19)
 
