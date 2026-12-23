@@ -26,6 +26,19 @@ export class MeterDashboard extends DashboardBase {
 
   @Widget.Chart({ title: 'Bytes', series: ['rx'], unit: 'B/s' })
   declare readonly bytes: Widget.Chart;
+
+  @Widget.Cards({
+    title: 'Cards',
+    template: { type: 'text', value: 'row.name' },
+    actions: [{ name: 'rename', label: 'Rename' }],
+  })
+  declare readonly cards: Widget.Cards<{ name: string }>;
+}
+
+/** What renaming a device asks */
+export class RenameInput {
+  @DefineVariable({ type: VariableType.String, required: true })
+  declare name: string;
 }
 
 /** An app of a dashboard, written as it is told */
@@ -41,6 +54,20 @@ export class MeterApp extends AppBase {
     this.meter.count.set(count);
     this.meter.rate.point('in', value);
     this.meter.devices.upsert(device, { name: device });
+    this.meter.cards.upsert(device, { name: device });
+  }
+
+  protected async _start(abortSignal?: AbortSignal): Promise<void> {
+    await super._start(abortSignal);
+    this.meter.cards.onAction('rename', async ({ key, row, user, ask }) => {
+      const answer = await ask({
+        input: RenameInput,
+        values: { name: row.name },
+      });
+      if (!answer) return;
+      this.meter.cards.upsert(key, { name: answer.name });
+      return { message: `Renamed by ${user.name}` };
+    });
   }
 
   /** Bytes received: counted, written a point a second */

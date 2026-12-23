@@ -619,6 +619,64 @@ this.monitor.hr.attend({ attention: null });                    // ended
 A gauge's or a template's `thresholds` are deprecated: give the value its
 tone.
 
+### Actions on a card
+
+`Cards` can offer their user actions, in each card's menu. SyncBridge draws
+them and carries the click to the worker; what an action does is the app's:
+
+```ts
+@Widget.Cards({
+  template: { type: 'text', value: 'row.name' },
+  actions: [
+    {
+      name: 'rename',
+      label: { en: 'Rename', tr: 'Yeniden adlandır' },
+      icon: 'edit',
+      when: ({ key, row, dashboard }) => row.online === true,
+    },
+  ],
+})
+declare readonly devices: Widget.Cards;
+
+// as the app starts
+this.monitor.devices.onAction('rename', async ({ key, row, user, ask }) => {
+  const answer = await ask({
+    title: { en: 'Name the device', tr: 'Cihaza ad verin' },
+    input: DeviceInput, // a class of @DefineVariable fields
+    values: { name: String(row.name) },
+    choices: { unit: await this.loadUnits() }, // values, or { value, label }
+  });
+  if (!answer) return; // the user gave up
+  await this.rename(key, answer.name);
+  return { message: { en: 'Renamed', tr: 'Adı değişti' } };
+});
+```
+
+- `when` tells whether a card has the action: a row's field
+  (`'row.canRename'`) or a function. Without it, every card has it. The
+  function runs in the worker, as the row is written and again as the action
+  is run. It answers at once, not with a promise; one that throws offers no
+  action. Where it looks at more than the row, call
+  `devices.refreshActions(key?)` when that changes.
+- An action with no handler is not offered. `onAction` returns what removes
+  the handler; a later one for the same action takes its place.
+- The handler gets the row as last written, not changed while it runs. It
+  may answer a `message`, at most 500 characters in each language. An error
+  it throws is told the user by its message, so it says nothing they should
+  not read. An action runs once at a time on a row.
+- `ask` asks the user who ran it, one thing at a time. The answer is checked
+  by the variables and the `choices` (at most 1000 a field). Without
+  `input` it is a yes or no question, answered `true`. It is `undefined`
+  when the user gives up, does not answer in time, or the worker stops.
+- To refuse an answer yourself, ask again with it as `values` and why as
+  `error`: nothing is typed twice.
+- `ask` takes no secret, no list of groups (a single group it does), and a
+  variable with an `enumSource` only with its `choices`. The fields' labels are by language in the code: `locales/` does
+  not reach them. The actions' own labels it does.
+- A user needs SyncBridge's permission to run an action, and a server too
+  old for actions draws the cards without them. Needs `@syncbridge/common`
+  2.42.0.
+
 A widget the class cannot foresee - a device's own - is defined as the
 worker runs, into a section marked `dynamic`; `define` returns its writer,
 and defining an id again replaces it:

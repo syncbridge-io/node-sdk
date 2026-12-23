@@ -12,7 +12,13 @@ import { DASHBOARD_CONTEXT } from './classes/dashboard-base.js';
 import { LogChannelWriter } from './classes/log-channel-writer.js';
 import { SbError, SbValidationError } from './classes/sb-error.js';
 import { StackExecutor } from './classes/stack-executor.js';
-import { CLASS_METADATA, DASHBOARD_CLASSES, noOp } from './constants.js';
+import {
+  CLASS_METADATA,
+  DASHBOARD_CLASSES,
+  DASHBOARD_CONTAINER,
+  noOp,
+} from './constants.js';
+import type { DashboardActions } from './dashboard/actions.js';
 import type { DashboardCounters } from './dashboard/counters.js';
 import { DashboardVisibility } from './dashboard/includes.js';
 import { dashboardPath } from './dashboard/limits.js';
@@ -22,6 +28,7 @@ import {
   WidgetWriter,
 } from './dashboard/widget-writer.js';
 import type { LogChannel } from './decorators/log-channel.decorator.js';
+import type { DashboardContainer } from './decorators/widget.decorator.js';
 import type { ILogger, PacketCapture } from './interfaces/index.js';
 import {
   AppMetadata,
@@ -60,6 +67,11 @@ export namespace AppFactory {
      * count() drops what it is given
      */
     dashboardCounters?: DashboardCounters;
+    /**
+     * The worker's cards' actions, run by its runtime; without them, none
+     * is told of
+     */
+    dashboardActions?: DashboardActions;
     /** Opens a network interface's capture; without it, none is */
     packetCapture?: PacketCapture;
   }
@@ -293,6 +305,7 @@ export namespace AppFactory {
       ctx.options?.dashboardSink,
       ctx.options?.dashboardCounters,
       ctx.dashboardVisibility,
+      ctx.options?.dashboardActions,
     );
     for (const issue of ctx.dashboardVisibility.issues)
       ctx.app.logger?.warn(issue);
@@ -392,7 +405,7 @@ export namespace AppFactory {
           if (!oldChildMetadata || !_isHotEntry(key, oldChildMetadata))
             continue;
           await stackExecutor.executeAsync(key, () =>
-            _takeAway(owner, key, oldChildMetadata),
+            _takeAway(ctx, owner, key, oldChildMetadata),
           );
         }
       }
@@ -405,7 +418,7 @@ export namespace AppFactory {
           if (newProfileComponents?.[key]?.disabled) {
             /* An entry of a hot-plug slot disabled: stopped and taken away,
              * its settings kept in the profile */
-            if (hot) await _takeAway(owner, key, newChildMetadata);
+            if (hot) await _takeAway(ctx, owner, key, newChildMetadata);
             return;
           }
           // Stack: components/componentName
@@ -425,7 +438,7 @@ export namespace AppFactory {
                 _coldProfile(newChildProfile, newChildMetadata),
               )
             ) {
-              await _takeAway(owner, key, newChildMetadata);
+              await _takeAway(ctx, owner, key, newChildMetadata);
               componentInstance = undefined as any;
             }
             const added = !componentInstance;
@@ -500,6 +513,7 @@ export namespace AppFactory {
               ctx.options?.dashboardSink,
               ctx.options?.dashboardCounters,
               ctx.dashboardVisibility,
+              ctx.options?.dashboardActions,
             );
 
             /** Initialize sub-components */
@@ -616,6 +630,7 @@ export namespace AppFactory {
    * up - then no longer listened to
    */
   async function _takeAway(
+    ctx: ConfigureAppContext,
     owner: AppBase | ComponentBase,
     key: string,
     metadata: ElementComponentMetadata,
@@ -623,6 +638,7 @@ export namespace AppFactory {
     const component = owner.components[key];
     if (!component) return;
     delete owner.components[key];
+    ctx.options?.dashboardActions?.drop(component.path);
     const entry = parseSlotKey(key).entry;
     const record = metadata.propertyKey
       ? owner[metadata.propertyKey]
@@ -721,6 +737,7 @@ export namespace AppFactory {
     sink: DashboardSink | undefined,
     counters?: DashboardCounters,
     visibility?: DashboardVisibility,
+    actions?: DashboardActions,
   ) {
     if (!definitions) return;
     const classes = Reflect.getMetadata(DASHBOARD_CLASSES, element.constructor);
@@ -736,6 +753,10 @@ export namespace AppFactory {
         element[key] = dashboard;
       }
       const widgets = definition.widgets || [];
+      const container: DashboardContainer | undefined = Reflect.getMetadata(
+        DASHBOARD_CONTAINER,
+        dashboard.constructor.prototype,
+      );
       const shows = (id: string) =>
         !visibility || visibility.shows(source, path, id);
       let runtime: DashboardRuntime | undefined = dashboard[DASHBOARD_CONTEXT];
@@ -748,9 +769,11 @@ export namespace AppFactory {
           warn,
           counters,
           shows,
+          dashboard,
+          actions,
         );
         dashboard[DASHBOARD_CONTEXT] = runtime;
-      } else runtime.configure(path, sink, warn, counters, shows);
+      } else runtime.configure(path, sink, warn, counters, shows, actions);
       for (const widget of widgets) {
         let writer = dashboard[widget.id] as WidgetWriter | undefined;
         const silent = !shows(widget.id);
@@ -761,6 +784,11 @@ export namespace AppFactory {
           (writer as { dashboard: string }).dashboard = path;
           writer.configure(sink, warn, counters, silent);
         }
+        writer.configureActions(
+          container?.actions?.[widget.id],
+          dashboard,
+          actions,
+        );
       }
     }
   }

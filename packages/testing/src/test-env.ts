@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { randomUUID } from 'node:crypto';
 import net from 'node:net';
 import path from 'node:path';
 import type { Duplex } from 'node:stream';
@@ -6,10 +7,12 @@ import {
   AppBase,
   AppFactory,
   ComponentBase,
+  type DashboardAskRequest,
   ExtensionRegistry,
   type LogChannel,
   Profile,
   ServiceStatus,
+  type Widget,
   type WidgetMetadata,
 } from '@syncbridge/common';
 import type { Type } from 'ts-gems';
@@ -59,6 +62,18 @@ export interface ServeOptions {
 
 export interface SerialPortOptions {
   framing?: Framing;
+}
+
+export interface RunActionOptions {
+  /** The name of the user who runs it; default "tester" */
+  user?: string;
+  /**
+   * What the user answers to each `ask`, in order: the fields' values, true
+   * for a yes, undefined for giving up - or a function given what was
+   * asked. One its variables or choices refuse is asked again, `issues`
+   * telling why
+   */
+  answers?: readonly unknown[] | ((request: DashboardAskRequest) => unknown);
 }
 
 export interface WaitOptions {
@@ -130,6 +145,7 @@ export class TestEnv {
       logSink,
       dashboardSink: op => dashboards.apply(op),
       dashboardCounters: dashboards.counters,
+      dashboardActions: dashboards.actions,
     };
     const app = await this._inNetwork(() =>
       AppFactory.createApp<T>(profile, appOptions),
@@ -335,6 +351,48 @@ export class TestEnv {
    */
   flushCounts(app: AppBase): void {
     this._dashboardsOf(app).counters.flush();
+  }
+
+  /**
+   * Runs an action of a card on its row, as its user does from the card's
+   * menu, and gives what its handler answers. It fails as SyncBridge would,
+   * with an SbError of a `DashboardActionError` code: the row gone, the
+   * action not offered, its handler's own error
+   */
+  async runAction(
+    app: AppBase,
+    widget: string,
+    key: string,
+    action: string,
+    options: RunActionOptions = {},
+  ): Promise<Widget.ActionResult> {
+    const { answers = [], user = 'tester' } = options;
+    let asked = 0;
+    let refused = 0;
+    return this._dashboardsOf(app).actions.run(
+      { widget, action, key, user: { name: user }, id: randomUUID() },
+      {
+        ask: async request => {
+          refused = request.issues ? refused + 1 : 0;
+          const wrong = request.issues
+            ?.map(i => `${i.field}: ${i.message}`)
+            .join('; ');
+          if (typeof answers === 'function') {
+            /* The same wrong answer each time would never end */
+            if (refused > 10)
+              throw new Error(`The answers were refused: ${wrong}`);
+            return answers(request);
+          }
+          if (asked >= answers.length)
+            throw new Error(
+              wrong
+                ? `The answer was refused: ${wrong}`
+                : `The action "${action}" asked its user, and the test gives no answer`,
+            );
+          return answers[asked++];
+        },
+      },
+    );
   }
 
   /** The widgets the app defined as it ran into a dashboard: `ops` */

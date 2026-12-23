@@ -42,6 +42,12 @@ class PwVariables {
 class PwDashboard extends DashboardBase {
   @Widget.Chart({ title: 'Traffic', series: ['rx'], interval: 60 })
   declare readonly traffic: Widget.Chart;
+
+  @Widget.Cards({
+    template: { type: 'text', value: 'row.name' },
+    actions: [{ name: 'inspect', label: 'Inspect', when: 'row.online' }],
+  })
+  declare readonly beds: Widget.Cards;
 }
 
 @App({ className: 'PwApp' })
@@ -294,6 +300,88 @@ describe('AppWorker', () => {
     const r = await worker.updateProfile(profile({ level: 'high' }), logger);
     expect(r.issues?.[0]?.message).toBeDefined();
     expect(worker.app).toBeUndefined();
+  });
+
+  describe("a card's actions", () => {
+    const run = (action = 'inspect') => ({
+      widget: 'dash/beds',
+      action,
+      key: 'b1',
+      user: { name: 'ayse' },
+      id: 'r1',
+    });
+    const rowsSent = (sent: DashboardOp[][]) =>
+      sent.flat().filter(op => op.op === 'upsert' || op.op === 'actions');
+
+    it('should send none to a host that does not know them, nor run one', async () => {
+      const sent: DashboardOp[][] = [];
+      worker = new AppWorker({
+        dataDirectory: '',
+        dashboardSink: ops => sent.push(ops),
+      });
+      await worker.updateProfile(profile(), logger);
+      await worker.start();
+      const { beds } = (worker.app as PwApp).dash;
+      beds.onAction('inspect', () => undefined);
+      beds.upsert('b1', { online: true });
+      beds.refreshActions();
+      await expect(worker.runDashboardAction(run())).rejects.toThrow(
+        /started without dashboard actions/,
+      );
+      await worker.stop();
+      expect(rowsSent(sent)).toEqual([
+        {
+          op: 'upsert',
+          widget: 'dash/beds',
+          key: 'b1',
+          row: { online: true },
+        },
+      ]);
+    });
+
+    it('should send them with the rows and run one, from start until stop, an ask waiting then ended', async () => {
+      const sent: DashboardOp[][] = [];
+      worker = new AppWorker({
+        dataDirectory: '',
+        dashboardActions: true,
+        dashboardSink: ops => sent.push(ops),
+      });
+      await worker.updateProfile(profile(), logger);
+      const { beds } = (worker.app as PwApp).dash;
+      beds.upsert('b1', { online: true });
+      const answers: unknown[] = [];
+      beds.onAction('inspect', async ({ user, ask }) => {
+        answers.push(await ask({ title: 'Sure?' }));
+        return { message: `Done for ${user.name}` };
+      });
+      await expect(worker.runDashboardAction(run())).rejects.toMatchObject({
+        code: 'DASHBOARD_ACTION_NOT_RUNNING',
+      });
+      await worker.start();
+      expect(
+        await worker.runDashboardAction(run(), { ask: async () => true }),
+      ).toEqual({ message: 'Done for ayse' });
+      /* Never answered: the stop ends it */
+      const waiting = worker.runDashboardAction(run(), {
+        ask: () => new Promise(() => undefined),
+      });
+      await new Promise(r => setTimeout(r, 20));
+      await worker.stop();
+      expect(await waiting).toEqual({ message: 'Done for ayse' });
+      expect(answers).toEqual([true, undefined]);
+      await expect(worker.runDashboardAction(run())).rejects.toMatchObject({
+        code: 'DASHBOARD_ACTION_NOT_RUNNING',
+      });
+      expect(rowsSent(sent)).toEqual([
+        {
+          op: 'upsert',
+          widget: 'dash/beds',
+          key: 'b1',
+          row: { online: true },
+          actions: ['inspect'],
+        },
+      ]);
+    });
   });
 
   it("should keep a chart's counts in the worker, sending what was counted as it stops", async () => {

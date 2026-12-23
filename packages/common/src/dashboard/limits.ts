@@ -30,6 +30,10 @@ export const DASHBOARD_LIMITS = {
   itemBytes: 4096,
   /** A value's hint, in characters: each language's, `itemBytes` for all */
   hintLength: 500,
+  /** The actions of a card */
+  actions: 10,
+  /** The choices an action's `ask` gives a field */
+  askChoices: 1000,
   /** An attention's duration, in seconds: least, most */
   attentionMin: 1,
   attentionMax: 86400,

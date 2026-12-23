@@ -72,6 +72,14 @@ developer to close in `_stop()`, and exits once its messages are delivered.
 What is still queued for the host is flushed before that count, so a timer
 waiting to send log records is not reported as the app's.
 
+Given `dashboardActions: true`, `AppWorker` sends each row of a widget with
+actions (`Widget.Cards`' `actions`) with those the row has, and an `actions`
+operation when only they change. `AppWorker.runDashboardAction` runs one on
+a row, `ask` carrying what its handler asks of the user as plain data; it
+fails with an `SbError` of a `DashboardActionError` code, and only runs from
+`start()` until `stop()`. A host that does not give the option is sent
+neither.
+
 To tell which timer was left open, `AppWorker` arms `trackTimeoutSources()`
 when it is given its first profile with a logger at `debug` or `trace`:
 `endWorker` then logs, at debug level, each ref'd timer's delay, whether it

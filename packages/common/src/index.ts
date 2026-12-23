@@ -11,6 +11,7 @@ export * from './classes/sb-error.js';
 export * from './classes/stack-executor.js';
 export * from './classes/zoned-time.js';
 export * from './constants.js';
+export * from './dashboard/actions.js';
 export * from './dashboard/counters.js';
 export * from './dashboard/includes.js';
 export * from './dashboard/limits.js';
