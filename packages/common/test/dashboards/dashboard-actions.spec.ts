@@ -144,7 +144,7 @@ class LimitVariables {
   @DefineVariable({ type: VariableType.Number, maxValue: 9 })
   declare tries?: number;
 
-  @DefineVariable({ type: VariableType.Number, integer: true })
+  @DefineVariable({ type: VariableType.Integer })
   declare count?: number;
 }
 
@@ -592,7 +592,7 @@ describe("A card's actions", () => {
         code: { pattern: '/^[A-Z]+$/' },
         limits: {
           type: 'nested',
-          variables: { tries: { maxValue: 9 }, count: { integer: true } },
+          variables: { tries: { maxValue: 9 }, count: { type: 'integer' } },
         },
       });
       expect(requests[1].issues!.map(i => i.field)).toEqual([

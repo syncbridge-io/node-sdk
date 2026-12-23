@@ -4,6 +4,8 @@ export enum VariableType {
   String = 'string',
   Secret = 'secret',
   Number = 'number',
+  /** A whole number: a fraction is refused, not rounded */
+  Integer = 'integer',
   BigInt = 'bigint',
   Boolean = 'boolean',
   Nested = 'nested',

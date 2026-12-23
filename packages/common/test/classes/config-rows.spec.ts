@@ -451,6 +451,11 @@ describe('Configuration rows', () => {
       const LISTED = { ...LIST, managed: { unique: 'code' } };
       const list = { ...LISTED, variables: Values };
       expect(await refused(list)).toBe('taken');
+      class Numbered {
+        @DefineVariable({ type: VariableType.Integer, required: true })
+        declare code: number;
+      }
+      expect(await refused({ ...LISTED, variables: Numbered })).toBe('taken');
       for (const [define, why] of [
         [{ ...list, isArray: false }, /"x" is managed: .*list of groups/],
         [

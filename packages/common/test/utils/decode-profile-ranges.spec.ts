@@ -33,10 +33,10 @@ class RangeVariables {
   })
   declare ports?: number[];
 
-  @DefineVariable({ type: VariableType.Number, integer: true, minValue: -5 })
+  @DefineVariable({ type: VariableType.Integer, minValue: -5 })
   declare count?: number;
 
-  @DefineVariable({ type: VariableType.Number, integer: true, isArray: true })
+  @DefineVariable({ type: VariableType.Integer, isArray: true })
   declare counts?: number[];
 }
 
@@ -127,9 +127,9 @@ describe('Profile Decode, variables with value rules', () => {
       expect(() => decode({ counts: [1, 2.5] })).toThrow(REFUSED);
     });
 
-    it('should take a fraction where it is not asked for, or turned off', () => {
+    it('should take a fraction for a number', () => {
       expect(decode({ offset: 3.5 }).offset).toBe(3.5);
-      const number = { type: VariableType.Number, integer: false };
+      const number = { type: VariableType.Number };
       expect(decodeValues({ n: number }, { n: 3.5 })).toMatchObject({
         result: true,
         values: { n: 3.5 },
@@ -137,7 +137,7 @@ describe('Profile Decode, variables with value rules', () => {
     });
 
     it('should check a default as a value given', () => {
-      const number = { type: VariableType.Number, integer: true, default: 2.5 };
+      const number = { type: VariableType.Integer, default: 2.5 };
       expect(decodeValues({ n: number }, {}).result).toBe(false);
     });
 
@@ -146,9 +146,9 @@ describe('Profile Decode, variables with value rules', () => {
       const { count, counts, offset } = JSON.parse(
         JSON.stringify(metadata),
       ).variables;
-      expect(count).toMatchObject({ integer: true, minValue: -5 });
-      expect(counts).toMatchObject({ integer: true, isArray: true });
-      expect(offset).not.toHaveProperty('integer');
+      expect(count).toMatchObject({ type: 'integer', minValue: -5 });
+      expect(counts).toMatchObject({ type: 'integer', isArray: true });
+      expect(offset).toMatchObject({ type: 'number' });
     });
   });
 });
