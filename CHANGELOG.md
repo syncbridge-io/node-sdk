@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to df53757a08cd753679f23d71b0e631f61e08f807 -->
+<!-- rman:documented-up-to d5c141ee462ed8c3eded72a64f8b157edcda1e43 -->
+
+## v2026.12.23-1609 (2026-12-23)
+
+### 🧹 Chores
+
+- sync lockfile [skip ci] (dba531a)
+
+---
 
 ## v2026.12.19-1506 (2026-12-19)
 
