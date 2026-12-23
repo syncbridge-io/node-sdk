@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 34ca8f72e15965a904286eb77d104324ca1a98dd -->
+<!-- rman:documented-up-to 5ce4b4e31a899c08fb39616d4f59ba5b2bbecdcf -->
+
+## @syncbridge/common@2.45.0 (2026-12-23)
+
+### ✨ Features
+
+- **common:** VariableType.Integer, in place of the integer option (b4b01e9)
+
+---
 
 ## @syncbridge/common@2.44.0 (2026-12-23)
 
