@@ -271,14 +271,15 @@ export namespace Widget {
     tone?: Tone;
     /**
      * Why the value is what it is: shown by an (i) beside it, on hover,
-     * focus or tap. Plain text, at most 500 characters
+     * focus or tap. Plain text, at most 500 characters, or by language -
+     * each at most 500, 4 KB in all
      */
-    hint?: string;
+    hint?: LocalizedText;
   }
 
   export interface StatusSetOptions {
-    text?: string;
-    hint?: string;
+    text?: LocalizedText;
+    hint?: LocalizedText;
   }
 
   /**
@@ -302,7 +303,11 @@ export namespace Widget {
 
   export type Scalar = number | string | boolean | null;
 
-  export type Row = Record<string, Scalar | Date | undefined>;
+  /**
+   * A row's fields. A text may be told by language
+   * (`{ en: 'No patient', tr: 'Hasta yok' }`): each viewer reads their own
+   */
+  export type Row = Record<string, Scalar | Date | LocalizedText | undefined>;
 
   /**
    * A template's node: the web UI's primitives, nothing of the app's code.
@@ -347,8 +352,8 @@ export namespace Widget {
 
   /* --- What a widget's property holds, by its data's kind --- */
 
-  /** A value: a number, a text, a status */
-  export interface Value<T = Scalar> {
+  /** A value: a number, a text - by language or not -, a status */
+  export interface Value<T = Scalar | LocalizedText> {
     /** Its value, its tone and hint with it: what is not given goes */
     set(value: T, options?: SetOptions): void;
     attend(options: AttendOptions): void;
@@ -389,7 +394,7 @@ export namespace Widget {
 
   /* --- The core types --- */
 
-  export type Stat = Value<number | string | null>;
+  export type Stat = Value<number | LocalizedText | null>;
   export interface Status {
     set(status: StatusLevel, text?: string | StatusSetOptions): void;
     attend(options: AttendOptions): void;
@@ -401,10 +406,10 @@ export namespace Widget {
   /** A row per category, its key the category's */
   export interface Category extends Row {
     /** Its name shown: the key unless given */
-    label?: string;
+    label?: LocalizedText;
     value: number | null;
     tone?: Tone;
-    hint?: string;
+    hint?: LocalizedText;
   }
   export type Bars = Table<Category>;
   export type Pie = Table<Category>;
@@ -491,8 +496,20 @@ export namespace Widget {
      * to fill it
      */
     cardWidth?: 's' | 'm' | 'l';
-    /** A card's tone, bound: `row.<field>` */
+    /**
+     * The cards' theme: default, the viewer's; light or dark, that one
+     * whatever the viewer's - dark as a bedside monitor's screen
+     */
+    surface?: 'default' | 'light' | 'dark';
+    /** A card's tone, a light on it, bound: `row.<field>` */
     cardTone?: string;
+    /**
+     * A card's ground: a tone, or a color as `#rrggbb` - one for every
+     * card, or each card's bound: `row.<field>`, the field holding
+     * either. Choose one clearly dark or clearly light: on one between,
+     * not every tone can be read
+     */
+    cardColor?: Tone | (string & {});
     /** A card's hint, bound: `row.<field>` */
     cardHint?: string;
     /** At most this many cards */
@@ -605,7 +622,9 @@ export namespace Widget {
       properties: omitUndefined({
         template: o.template,
         cardWidth: o.cardWidth,
+        surface: o.surface,
         cardTone: o.cardTone,
+        cardColor: o.cardColor,
         cardHint: o.cardHint,
       }),
       data: omitUndefined({ kind: 'table' as const, max: o.max }),

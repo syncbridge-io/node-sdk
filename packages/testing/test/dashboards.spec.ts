@@ -67,6 +67,19 @@ describe('A test env reading dashboards', () => {
     ).toBe(true);
   });
 
+  it('should hold a text by language as it was written, no language picked', () => {
+    const d = new TestDashboards();
+    d.apply({
+      op: 'define',
+      dashboard: 'ops',
+      widget: widgetMetadataOf('hr', Widget.stat()),
+    });
+    const value = { en: 'No patient', tr: 'Hasta yok' };
+    const hint = { en: 'Bed empty', tr: 'Yatak boş' };
+    d.apply({ op: 'set', widget: 'ops/hr', value, hint });
+    expect(d.get('ops/hr')).toMatchObject({ kind: 'value', value, hint });
+  });
+
   it("should hold a value with its tone and hint, and the attention not ended - a row's going with the row", () => {
     const d = new TestDashboards();
     d.apply({

@@ -11,6 +11,7 @@ import {
   dataMax,
   dataWindow,
   type ElementComponentMetadataRecord,
+  type LocalizedText,
   widgetIssues,
   type WidgetMetadata,
 } from '@syncbridge/common';
@@ -18,14 +19,15 @@ import {
 /**
  * A widget's data as SyncBridge holds it: what its dashboard shows. The
  * same shape the engine gives (GET `worker@<id>/dashboards`). `attention`:
- * what is drawn attention to now - the widget, rows, rows' fields
+ * what is drawn attention to now - the widget, rows, rows' fields. A text
+ * told by language is as it was written, no language picked
  */
 export type DashboardData = (
   | {
       kind: 'value';
       value: unknown;
       tone?: string;
-      hint?: string;
+      hint?: LocalizedText;
       at: number;
     }
   | { kind: 'series'; series: Record<string, [number, number][]> }

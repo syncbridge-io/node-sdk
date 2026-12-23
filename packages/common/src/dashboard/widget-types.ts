@@ -72,6 +72,7 @@ export const TEMPLATE_PRIMITIVES: readonly Widget.TemplateNode['type'][] = [
 ];
 
 const FORMATS = ['number', 'percent', 'bytes', 'duration', 'time', 'text'];
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const BINDING = /^(row|prop|data)\.[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/;
 
 /**
@@ -168,7 +169,9 @@ export const CORE_WIDGET_TYPES: readonly WidgetTypeSpec[] = [
     properties: {
       template: { type: 'template', required: true },
       cardWidth: { type: 'string', values: ['s', 'm', 'l'] },
+      surface: { type: 'string', values: ['default', 'light', 'dark'] },
       cardTone: { type: 'string' },
+      cardColor: { type: 'string' },
       cardHint: { type: 'string' },
     },
   },
@@ -303,10 +306,21 @@ export function widgetIssues(
     if (wrong) issues.push(`"${name}" ${wrong}`);
     else if (p.type === 'template') issues.push(...templateIssues(value));
   }
-  if (spec.name === 'core.card')
+  if (spec.name === 'core.card') {
     for (const name of ['cardTone', 'cardHint'])
       if (typeof props[name] === 'string' && !bindsTo(props[name], ['row']))
         issues.push(`"${name}" binds row.<field>`);
+    const color = props.cardColor;
+    if (
+      typeof color === 'string' &&
+      !(WIDGET_TONES as readonly string[]).includes(color) &&
+      !HEX_COLOR.test(color) &&
+      !bindsTo(color, ['row'])
+    )
+      issues.push(
+        `"cardColor" is one of ${WIDGET_TONES.join(', ')}, a color as #rrggbb, or binds row.<field>`,
+      );
+  }
   return issues;
 }
 

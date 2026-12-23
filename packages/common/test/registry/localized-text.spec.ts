@@ -1,5 +1,6 @@
 import { expect } from 'expect';
 import {
+  isTextByLanguage,
   localizedTextProblems,
   slotTextProblems,
   textIn,
@@ -30,6 +31,24 @@ describe('Text by language', () => {
       "x is text, or text by language: { en: '...', tr: '...' }",
     ]);
     expect(localizedTextProblems(42, 'x')).toHaveLength(1);
+  });
+
+  it('should tell a text by language from any other value', () => {
+    expect(isTextByLanguage({ en: 'Port', 'pt-BR': 'Porta' })).toBe(true);
+    for (const other of [
+      'Port',
+      undefined,
+      null,
+      42,
+      {},
+      [],
+      ['Port'],
+      new Date(),
+      { status: 'ok' },
+      { en: ' ' },
+      { en: 1 },
+    ])
+      expect(isTextByLanguage(other)).toBe(false);
   });
 
   it("should check settings' labels and descriptions, those in groups by their paths", () => {
