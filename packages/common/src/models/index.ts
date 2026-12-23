@@ -14,7 +14,6 @@ export * from './metadata/element-metadata.js';
 export * from './metadata/log-channel-metadata.js';
 export * from './metadata/plugin-metadata.js';
 export * from './metadata/variable-metadata.js';
-export * from './profile/dashboard-options.js';
 export * from './profile/log-options.js';
 export * from './profile/profile.js';
 export * from './profile/profile-component.js';
