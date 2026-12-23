@@ -391,14 +391,13 @@ function _codecValues(
         /* If variable is ignored and no default value is set, field should be
          * undefined: left out - not the validator itself, as it was */
         if (defVariable.ignored && defVariable.default === undefined) return;
-        /* If variable is ignored and a default value is set, field should be set to default value  */
-        if (defVariable.ignored && defVariable.default !== undefined) {
-          if (defVariable.default === null) {
-            target[k] = null;
-            return;
-          }
-          valueFn = vg.fixed(defVariable.default);
+        /* If variable is ignored and a default value is set, field should be
+         * set to default value, whatever is given: coded as a value is */
+        if (defVariable.ignored && defVariable.default === null) {
+          target[k] = null;
+          return;
         }
+        const value = defVariable.ignored ? defVariable.default : given;
         switch (defVariable.type) {
           case VariableType.String: {
             switch (defVariable.format) {
@@ -477,19 +476,9 @@ function _codecValues(
             break;
           }
         }
-        /* */
-        let hasDefault = false;
-        if (
-          defVariable.default !== undefined &&
-          (options?.setDefaultValues ?? true)
-        ) {
-          hasDefault = true;
-          valueFn = vg.required(valueFn, { default: defVariable.default });
-        }
-
         /* Validation rules for each data value. They run after the type
-         * codec and the default, on the value those produce, so they are
-         * piped after valueFn rather than replacing it */
+         * codec, on the value it produces, so they are piped after valueFn
+         * rather than replacing it */
         if (codec === 'decode') {
           const fns: Validator[] = [];
           if (defVariable.type === VariableType.String) {
@@ -514,6 +503,16 @@ function _codecValues(
             if (fns.length) valueFn = vg.pipe([valueFn, ...fns]);
           }
         }
+        /* The default, of a list the list whole, not each item's: coded and
+         * checked as a value given is */
+        let hasDefault = false;
+        if (
+          defVariable.default !== undefined &&
+          (options?.setDefaultValues ?? true)
+        ) {
+          hasDefault = true;
+          valueFn = vg.required(valueFn, { default: defVariable.default });
+        }
         /* A required value that is missing is told as such, not as a value
          * of the wrong type */
         if (defVariable.required && !hasDefault && codec === 'decode')
@@ -523,7 +522,7 @@ function _codecValues(
             ? vg.nullable(valueFn)
             : vg.optional(valueFn);
         }
-        target[k] = valueFn(oldVals?.[k], { coerce: true });
+        target[k] = valueFn(value, { coerce: true });
       });
     }
   };
