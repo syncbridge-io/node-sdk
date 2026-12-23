@@ -1,6 +1,18 @@
 # Changelog
 
-<!-- rman:documented-up-to 5beffa0a48309091092f3f506c45c923abca5248 -->
+<!-- rman:documented-up-to 34ca8f72e15965a904286eb77d104324ca1a98dd -->
+
+## @syncbridge/common@2.44.0 (2026-12-23)
+
+### ✨ Features
+
+- **common:** a host's installation, system and time zone in its status (deb35ce)
+
+### 🔧 Refactoring
+
+- **common:** remove the dashboard setting of a profile (3996101)
+
+---
 
 ## @syncbridge/common@2.43.0 (2026-12-23)
 
