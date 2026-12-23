@@ -367,9 +367,10 @@ names:
 
 A column with no title, or a series with no `labels`, is named by its
 field or its name in the package's own language. What a widget shows as
-data - rows, statuses - is the app's to write, not translated here; a
-widget defined as the worker runs gives its texts by language in its
-code (`title: { en: 'Bed 7', tr: 'Yatak 7' }`).
+data - rows, statuses - is the app's to write, by language if it is to be
+read so (`@syncbridge/common`'s README), not translated here; a
+widget defined as the worker runs gives its texts by language in its code
+(`title: { en: 'Bed 7', tr: 'Yatak 7' }`).
 
 A plugin's name is its `title`. Building takes them into the manifest:
 each text becomes text by language (`{ "en": "HL7 Client", "tr": "HL7

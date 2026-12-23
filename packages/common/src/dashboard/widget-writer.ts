@@ -11,6 +11,10 @@ import type {
   DashboardSectionMetadata,
   WidgetMetadata,
 } from '../models/index.js';
+import {
+  isTextByLanguage,
+  type LocalizedText,
+} from '../registry/localized-text.js';
 import type { DashboardCounters } from './counters.js';
 import { countIntervalMs, DASHBOARD_LIMITS, dashboardPath } from './limits.js';
 
@@ -23,15 +27,16 @@ const TYPE = /^[a-z][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)+@[1-9]\d{0,3}$/;
  * What a worker's dashboards hand to its sink: a widget's writes, each
  * naming the widget by its path (`operations/queue`, a component's
  * `io/device/db`); a row's dates as ISO strings, times as epoch
- * milliseconds. The runtime gathers them for the engine
+ * milliseconds; a text by language as it was written, the viewer's picked
+ * by the web UI. The runtime gathers them for the engine
  */
 export type DashboardOp =
   | {
       op: 'set';
       widget: string;
-      value: Widget.Scalar | DashboardStatus;
+      value: Widget.Scalar | LocalizedText | DashboardStatus;
       tone?: Widget.Tone;
-      hint?: string;
+      hint?: LocalizedText;
     }
   | { op: 'point'; widget: string; series: string; value: number; at: number }
   | { op: 'clear'; widget: string; series?: string }
@@ -69,10 +74,10 @@ export interface DashboardAttention extends DashboardAttendTarget {
 
 export interface DashboardStatus {
   status: Widget.StatusLevel;
-  text?: string;
+  text?: LocalizedText;
 }
 
-export type DashboardRow = Record<string, Widget.Scalar>;
+export type DashboardRow = Record<string, Widget.Scalar | LocalizedText>;
 
 /** Told once per problem: a loop of bad writes logs one line */
 export type DashboardWarn = (message: string) => void;
@@ -126,9 +131,9 @@ export class WidgetWriter
   }
 
   /**
-   * A value: a number, a text, a boolean, null, or a status - a status
-   * widget's `set('ok', 'Connected')`. Its tone and hint go with it: a
-   * set without them ends the ones before
+   * A value: a number, a text - by language or not -, a boolean, null, or
+   * a status - a status widget's `set('ok', 'Connected')`. Its tone and
+   * hint go with it: a set without them ends the ones before
    */
   set(
     value: any,
@@ -150,23 +155,18 @@ export class WidgetWriter
       if (!WIDGET_TONES.includes(o.tone))
         return this._refuse(`a tone is one of ${WIDGET_TONES.join(', ')}`);
     }
-    if (
-      o.hint != null &&
-      (typeof o.hint !== 'string' ||
-        o.hint.length > DASHBOARD_LIMITS.hintLength)
-    )
+    if (o.hint != null && !isHint(o.hint))
       return this._refuse(
-        `a hint is a text of at most ${DASHBOARD_LIMITS.hintLength} characters`,
+        `a hint is a text of at most ${DASHBOARD_LIMITS.hintLength} characters, or text by language, ${DASHBOARD_LIMITS.itemBytes} bytes in all`,
       );
     const text = o.text;
-    let out: Widget.Scalar | DashboardStatus;
+    let out: Widget.Scalar | LocalizedText | DashboardStatus;
     if (status || text !== undefined) {
       if (!STATUSES.includes(value))
         return this._refuse(`a status is one of ${STATUSES.join(', ')}`);
-      out =
-        text != null
-          ? { status: value, text: String(text) }
-          : { status: value };
+      const s = this._status(value, text);
+      if (!s) return;
+      out = s;
     } else if (
       value !== null &&
       typeof value === 'object' &&
@@ -174,14 +174,14 @@ export class WidgetWriter
     ) {
       if (!STATUSES.includes(value.status))
         return this._refuse(`a status is one of ${STATUSES.join(', ')}`);
-      out =
-        value.text != null
-          ? { status: value.status, text: String(value.text) }
-          : { status: value.status };
+      const s = this._status(value.status, value.text);
+      if (!s) return;
+      out = s;
     } else if (isScalar(value)) out = value;
+    else if (isTextByLanguage(value)) out = { ...value };
     else
       return this._refuse(
-        'a value is a number, a string, a boolean, null or a status',
+        'a value is a number, a text, a text by language, a boolean, null or a status',
       );
     if (!this._fits(out)) return;
     this._sink?.({
@@ -189,7 +189,7 @@ export class WidgetWriter
       widget: this.path,
       value: out,
       ...(o.tone != null ? { tone: o.tone } : {}),
-      ...(o.hint ? { hint: o.hint } : {}),
+      ...(o.hint ? { hint: copyText(o.hint) } : {}),
     });
   }
 
@@ -361,7 +361,19 @@ export class WidgetWriter
     return false;
   }
 
-  /** A row of plain values, its dates as ISO strings */
+  /** A status with its text, if it has one */
+  protected _status(
+    status: Widget.StatusLevel,
+    text: unknown,
+  ): DashboardStatus | undefined {
+    if (text == null) return { status };
+    if (typeof text !== 'object') return { status, text: String(text) };
+    if (isTextByLanguage(text)) return { status, text: { ...text } };
+    this._refuse("a status's text is a text, or text by language");
+    return undefined;
+  }
+
+  /** A row of plain values and texts, its dates as ISO strings */
   protected _row(row: Widget.Row): DashboardRow | undefined {
     if (!row || typeof row !== 'object' || Array.isArray(row)) {
       this._refuse('a row is an object');
@@ -372,8 +384,11 @@ export class WidgetWriter
       if (v === undefined) continue;
       if (v instanceof Date) out[field] = v.toISOString();
       else if (isScalar(v)) out[field] = v;
+      else if (isTextByLanguage(v)) out[field] = { ...v };
       else {
-        this._refuse(`a row's "${field}" is not a plain value`);
+        this._refuse(
+          `a row's "${field}" is not a plain value or a text by language`,
+        );
         return;
       }
     }
@@ -393,6 +408,21 @@ export class WidgetWriter
     this._told.add(why);
     this._warn?.(`Dashboard widget "${this.path}" refused a write: ${why}`);
   }
+}
+
+/** A text by language copied: changed by the app later, what was written stays */
+function copyText(text: LocalizedText): LocalizedText {
+  return typeof text === 'string' ? text : { ...text };
+}
+
+/** A hint within its bounds: each language's its length, all of them an item's */
+function isHint(v: unknown): v is LocalizedText {
+  if (typeof v === 'string') return v.length <= DASHBOARD_LIMITS.hintLength;
+  return (
+    isTextByLanguage(v) &&
+    Object.values(v).every(t => t.length <= DASHBOARD_LIMITS.hintLength) &&
+    JSON.stringify(v).length <= DASHBOARD_LIMITS.itemBytes
+  );
 }
 
 /** A number, a string, a boolean or null */

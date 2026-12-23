@@ -10,6 +10,7 @@ import {
   type DashboardOp,
   DashboardSections,
   ExtensionRegistry,
+  type LocalizedText,
   type Profile,
   UseDashboard,
   Widget,
@@ -33,10 +34,13 @@ class OpsDashboard extends DashboardBase {
   declare readonly traffic: Widget.Chart;
 
   @Widget.Table({ title: 'Devices', columns: [{ field: 'name' }] })
-  declare readonly devices: Widget.Table<{ name: string; seen?: Date }>;
+  declare readonly devices: Widget.Table<{
+    name: LocalizedText;
+    seen?: Date;
+  }>;
 
   @Widget.Feed({ title: 'Recent', columns: [{ field: 'text' }] })
-  declare readonly recent: Widget.Feed<{ text: string }>;
+  declare readonly recent: Widget.Feed<{ text: LocalizedText }>;
 }
 
 class DeviceDashboard extends DashboardBase {
@@ -146,9 +150,9 @@ describe('Dashboard widgets as the worker runs', () => {
     expect(sent).toEqual([]);
     expect(warned).toEqual([
       'Dashboard widget "ops/rate" refused a write: its series are in, out',
-      'Dashboard widget "ops/queue" refused a write: a value is a number, a string, a boolean, null or a status',
+      'Dashboard widget "ops/queue" refused a write: a value is a number, a text, a text by language, a boolean, null or a status',
       'Dashboard widget "ops/link" refused a write: a status is one of ok, warning, error, unknown',
-      'Dashboard widget "ops/recent" refused a write: a row\'s "text" is not a plain value',
+      'Dashboard widget "ops/recent" refused a write: a row\'s "text" is not a plain value or a text by language',
       'Dashboard widget "ops/queue" refused a write: "ops/queue" holds a value: it has no append()',
       'Dashboard widget "ops/recent" refused a write: a value or a row is at most 4096 bytes as JSON',
     ]);
@@ -258,7 +262,64 @@ describe('Dashboard widgets as the worker runs', () => {
     expect(warned).toEqual([
       'Dashboard widget "ops/queue" refused a write: a tone is one of muted, ok, info, accent, warning, error',
       'Dashboard widget "ops/link" refused a write: a status\'s tone is its status',
-      'Dashboard widget "ops/queue" refused a write: a hint is a text of at most 500 characters',
+      'Dashboard widget "ops/queue" refused a write: a hint is a text of at most 500 characters, or text by language, 4096 bytes in all',
+    ]);
+  });
+
+  it('should send texts by language as they are written: a value, a hint, a status, a row', () => {
+    const none = { en: 'No patient', tr: 'Hasta yok' };
+    app.ops.queue.set(none, { hint: { en: 'Bed empty', tr: 'Yatak boş' } });
+    app.ops.link.set('warning', { text: { en: 'Slow', tr: 'Yavaş' } });
+    (app.ops.queue as Widget.Value<any>).set({ status: 'ok', text: none });
+    app.ops.devices.upsert('d1', { name: none });
+    app.ops.recent.append({ text: none });
+    /* Changed after it was written: what was written stays */
+    none.en = 'Changed';
+    const text = { en: 'No patient', tr: 'Hasta yok' };
+    expect(sent).toEqual([
+      {
+        op: 'set',
+        widget: 'ops/queue',
+        value: text,
+        hint: { en: 'Bed empty', tr: 'Yatak boş' },
+      },
+      {
+        op: 'set',
+        widget: 'ops/link',
+        value: { status: 'warning', text: { en: 'Slow', tr: 'Yavaş' } },
+      },
+      { op: 'set', widget: 'ops/queue', value: { status: 'ok', text } },
+      { op: 'upsert', widget: 'ops/devices', key: 'd1', row: { name: text } },
+      {
+        op: 'append',
+        widget: 'ops/recent',
+        row: { text },
+        at: expect.any(Number),
+      },
+    ]);
+    expect(warned).toEqual([]);
+  });
+
+  it('should refuse a text by language not of languages or empty, a hint too long in one or in all, a row too large in all', () => {
+    app.ops.queue.set({ english: 'No patient' });
+    app.ops.link.set('ok', { text: { en: '' } });
+    app.ops.devices.upsert('d1', { name: {} });
+    app.ops.queue.set(1, { hint: { en: 'Short', tr: 'x'.repeat(501) } });
+    app.ops.queue.set(1, {
+      hint: Object.fromEntries(
+        ['en', 'tr', 'de', 'fr', 'es', 'it', 'pt', 'nl', 'pl'].map(l => [
+          l,
+          'x'.repeat(500),
+        ]),
+      ),
+    });
+    app.ops.recent.append({
+      text: { en: 'x'.repeat(2100), tr: 'x'.repeat(2100) },
+    });
+    expect(sent).toEqual([]);
+    expect(warned).toEqual([
+      'Dashboard widget "ops/link" refused a write: a status\'s text is a text, or text by language',
+      'Dashboard widget "ops/devices" refused a write: a row\'s "name" is not a plain value or a text by language',
     ]);
   });
 

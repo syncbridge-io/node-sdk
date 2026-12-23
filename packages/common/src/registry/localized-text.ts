@@ -47,6 +47,20 @@ export function localizedTextProblems(text: unknown, what: string): string[] {
   return problems;
 }
 
+/**
+ * Whether a value is a text told by language: an object of languages to
+ * texts, none empty. A text alone is not one
+ */
+export function isTextByLanguage(
+  value: unknown,
+): value is Record<string, string> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !localizedTextProblems(value, 'it').length
+  );
+}
+
 /** The settings of a definition: those of a group under it too */
 interface VariableTexts {
   label?: unknown;
