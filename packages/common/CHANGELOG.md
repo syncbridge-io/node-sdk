@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 80a8f410ed309961688ab044ca63264cd846b4bf -->
+<!-- rman:documented-up-to d5c141ee462ed8c3eded72a64f8b157edcda1e43 -->
+
+## @syncbridge/common@2.41.1 (2026-12-23)
+
+### 🐛 Bug Fixes
+
+- **common:** give a list variable its default when the profile leaves it out (3f7ae6f)
+
+---
 
 ## @syncbridge/common@2.41.0 (2026-12-23)
 
