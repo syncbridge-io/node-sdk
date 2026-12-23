@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to d5c141ee462ed8c3eded72a64f8b157edcda1e43 -->
+<!-- rman:documented-up-to ad3d4d32b043776afb423696d7af8c10a838b6e8 -->
+
+## v2026.12.23-1615 (2026-12-23)
+
+### ✨ Features
+
+- **common:** actions on a dashboard's cards (632195c)
+
+---
 
 ## v2026.12.23-1609 (2026-12-23)
 
