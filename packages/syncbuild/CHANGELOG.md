@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 156c9276d6427ac5cf28f0db3d46893889d926c5 -->
+<!-- rman:documented-up-to 80a8f410ed309961688ab044ca63264cd846b4bf -->
+
+## @syncbridge/syncbuild@2.23.0 (2026-12-23)
+
+### ✨ Features
+
+- **common:** text by language in a widget's data, a dark ground for cards (b2ff290)
+
+---
 
 ## @syncbridge/syncbuild@2.22.0 (2026-12-09)
 

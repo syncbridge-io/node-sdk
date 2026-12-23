@@ -311,13 +311,13 @@ importers:
         specifier: ^2.3.4
         version: 2.3.4
       '@syncbridge/common':
-        specifier: workspace:^2.34.0
+        specifier: workspace:^2.41.0
         version: link:../common
       '@syncbridge/pnpm-config':
         specifier: workspace:^1.0.1
         version: link:../pnpm-config
       '@syncbridge/runtime':
-        specifier: workspace:^2.13.0
+        specifier: workspace:^2.15.0
         version: link:../runtime
       adm-zip:
         specifier: ^0.6.1
@@ -381,7 +381,7 @@ importers:
   packages/testing:
     dependencies:
       '@syncbridge/common':
-        specifier: workspace:^2.34.0
+        specifier: workspace:^2.41.0
         version: link:../common
       caller-callsite:
         specifier: ^6.0.0

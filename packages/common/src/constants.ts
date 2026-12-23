@@ -1,4 +1,4 @@
-export const version = '2.40.0';
+export const version = '2.41.0';
 
 export const CLASS_METADATA = Symbol.for('CLASS_METADATA');
 export const CLASS_TYPE = Symbol.for('CLASS_TYPE');
