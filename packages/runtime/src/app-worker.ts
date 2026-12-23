@@ -5,6 +5,7 @@ import {
   AppFactory,
   type BaseElement,
   type ComponentBase,
+  type ConfigChanger,
   type DashboardActionRequest,
   type DashboardActions,
   type DashboardAsk,
@@ -157,6 +158,7 @@ export class AppWorker extends EventEmitter<AppWorker.Events> {
         logger,
         logSink: this.options.logSink,
         packetCapture: this.options.packetCapture,
+        changeConfig: this.options.changeConfig,
         dashboardSink: this._dashboardSink,
         dashboardCounters: this._counters,
         dashboardActions: this._actions,
@@ -167,6 +169,7 @@ export class AppWorker extends EventEmitter<AppWorker.Events> {
       dataDirectory: this.options.dataDirectory,
       logSink: this.options.logSink,
       packetCapture: this.options.packetCapture,
+      changeConfig: this.options.changeConfig,
       dashboardSink: this._dashboardSink,
       dashboardCounters: this._counters,
       dashboardActions: this._actions,
@@ -347,6 +350,14 @@ export namespace AppWorker {
      * it, none is
      */
     packetCapture?: PacketCapture;
+    /**
+     * Changes the worker's saved configuration, for `addConfigRow` and
+     * `updateConfigRow` of the app and its components: it resolves once saved, not waiting for
+     * `updateProfile` with it - the module may await both. Its error's
+     * `code`, of ConfigChangeError, reaches the module. Without it, they
+     * are refused as not supported
+     */
+    changeConfig?: ConfigChanger;
   }
 
   export interface Events {

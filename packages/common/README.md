@@ -226,6 +226,7 @@ property's TypeScript type when not given. Some options:
 | `minValue`, `maxValue` | A number's range |
 | `isArray` | A list of values |
 | `hotPlug` | A change applies while running, without a restart |
+| `managed` | The worker may add rows to the list itself, and change the fields it names: [see below](#a-worker-changing-its-own-configuration) |
 | `index` | Its order in the UI |
 
 A worker's configuration may name a value its server or its workspace
@@ -234,6 +235,76 @@ keeps, set once in SyncBridge Console, instead of holding it:
 starts and checks it as any value, so the app sees a plain value of the
 variable's type. `parseValueRefs`, `resolveValueRefs` and
 `profileValueRefs` read such references; `$${{` writes `${{` itself.
+
+## A worker changing its own configuration
+
+A device appears for the first time, has a new address, or sends the result
+of a test nobody defined. The module writes it, and the user only corrects
+it:
+
+```ts
+class Device {
+  @DefineVariable({ required: true })
+  declare deviceId: string;
+
+  @DefineVariable()
+  declare address?: string;
+
+  @DefineVariable({ description: 'The room it is in: filled in by the user' })
+  declare room?: string;
+}
+
+class GatewayVariables {
+  @DefineVariable({
+    variables: Device,
+    isArray: true,
+    hotPlug: true,
+    managed: { unique: 'deviceId', update: ['address'] },
+  })
+  declare devices?: Device[];
+}
+
+const { added } = await this.addConfigRow('devices', {
+  deviceId: 'dev-17',
+  address: '10.0.4.17',
+});
+const { found, updated } = await this.updateConfigRow('devices', 'dev-17', {
+  address: '10.0.4.18',
+});
+```
+
+- `managed` is the permission: an app or a component changes its own lists
+  marked so, and nothing else. Rows are never removed.
+- `unique` names the row's field that tells it apart, a required text or
+  number. Adding a row whose value is there already does nothing: `added` is
+  `false`.
+- `update` names the fields that may be changed in a row, those of rows the
+  user made too: what the user corrects there may be written over, so name
+  only what the device knows better. It cannot name `unique`, a secret, or a
+  field within a group. Without it, rows are only added.
+- Changing a row that is not there makes none: `found` is `false`. With the
+  same values nothing is saved: `updated` is `false`. `null` empties a
+  field that is not `required`.
+- The list is one of groups (`variables`, `isArray`), and `hotPlug`. One in
+  a group is named by its dotted path, `lab.devices`, and the outermost group
+  is what is `hotPlug`. A class that defines it otherwise is refused.
+- Values are checked as a user's are, and a row not complete is refused.
+  What the user fills in later cannot be `required`: take a row without it
+  as not set up yet.
+- Both resolve once saved. The change comes with the next `values-updated`,
+  the list replaced whole: not necessarily before they resolve.
+- Each change is saved: what changes all the time, a last seen time or a
+  state, belongs on a dashboard.
+- A row the user deletes comes back when the module adds it again. To keep
+  it out, give the rows a field that turns them off.
+- Texts are data: a `${{ secrets.X }}` a device sends stays that text.
+- They fail with an `SbError` whose `code` is a `ConfigChangeError`:
+  `CONFIG_CHANGE_NOT_SUPPORTED` (an older SyncBridge),
+  `CONFIG_CHANGE_NOT_ALLOWED`, `CONFIG_CHANGE_INVALID` (its `issues` tell
+  where), `CONFIG_CHANGE_FULL` (the list's `maxOccurs`, else 1000 rows) or
+  `CONFIG_CHANGE_FAILED`.
+
+Needs `@syncbridge/common` 2.42.0.
 
 ## Changing what a profile holds
 

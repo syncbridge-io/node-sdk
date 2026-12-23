@@ -8,6 +8,11 @@ import {
   detachComponent,
   isInitialized,
 } from './classes/component-links.js';
+import {
+  CONFIG_ROWS_CONTEXT,
+  type ConfigChanger,
+  type ConfigRowsContext,
+} from './classes/config-rows.js';
 import { DASHBOARD_CONTEXT } from './classes/dashboard-base.js';
 import { LogChannelWriter } from './classes/log-channel-writer.js';
 import { SbError, SbValidationError } from './classes/sb-error.js';
@@ -45,7 +50,7 @@ import {
 } from './models/index.js';
 import { initializeModelsDocument } from './models-document.js';
 import { ExtensionRegistry } from './registry/extension-registry.js';
-import { decodeProfileSilent } from './utils/decode-profile.js';
+import { decodeProfileSilent, decodeValues } from './utils/decode-profile.js';
 import { parseSlotKey } from './utils/slot-entries.js';
 
 export namespace AppFactory {
@@ -74,6 +79,12 @@ export namespace AppFactory {
     dashboardActions?: DashboardActions;
     /** Opens a network interface's capture; without it, none is */
     packetCapture?: PacketCapture;
+    /**
+     * Changes the worker's saved configuration, for the elements'
+     * `addConfigRow` and `updateConfigRow`; without it, both are refused as
+     * not supported
+     */
+    changeConfig?: ConfigChanger;
   }
 
   interface ConfigureAppContext {
@@ -298,6 +309,7 @@ export namespace AppFactory {
       '',
       ctx.options?.logSink,
     );
+    _configureRows(ctx.app, '', r1.metadata.variables, ctx.options);
     _configureDashboards(
       ctx.app,
       r1.metadata.dashboards,
@@ -506,6 +518,12 @@ export namespace AppFactory {
                 newChildProfile.settings?.logs?.level;
             }
 
+            _configureRows(
+              componentInstance,
+              componentPath,
+              newChildMetadata.variables,
+              ctx.options,
+            );
             _configureDashboards(
               componentInstance,
               newChildMetadata.dashboards,
@@ -722,6 +740,31 @@ export namespace AppFactory {
       }
       channel.configure(settings?.[name], sink);
     }
+  }
+
+  /**
+   * Gives an element what it changes its own lists with: its settings
+   * as they are now, and the host's part, kept where an update gives none
+   */
+  function _configureRows(
+    element: AppBase | ComponentBase,
+    path: string,
+    variables: VariableMetadataRecord | undefined,
+    options: AppOptions | undefined,
+  ) {
+    const before: ConfigRowsContext | undefined = element[CONFIG_ROWS_CONTEXT];
+    const context: ConfigRowsContext = {
+      path,
+      variables,
+      change: options?.changeConfig ?? before?.change,
+      decode: decodeValues,
+    };
+    /* Not enumerable: an element told in a log does not tell it */
+    Object.defineProperty(element, CONFIG_ROWS_CONTEXT, {
+      value: context,
+      configurable: true,
+      writable: true,
+    });
   }
 
   /**

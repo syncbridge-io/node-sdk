@@ -106,6 +106,22 @@ await lab2.connection();
 
 An invalid change fails with the message SyncBridge would give.
 
+A row an element adds to its own configuration (`addConfigRow`), or changes
+(`updateConfigRow`), is saved as SyncBridge saves it - none twice by its
+`unique` value, none past the list's `maxOccurs` or 1000 - and comes to the
+app as an update of its own right after:
+
+```ts
+const updated = env.waitForEvent(app, 'values-updated');
+expect(await app.addConfigRow('tests', { code: 'GLU', name: 'Glucose' })).toEqual({
+  added: true,
+});
+await updated;
+expect(app.values.tests).toHaveLength(1);
+```
+
+Needs `@syncbridge/common` 2.42.0.
+
 ## env.mock(Component, impl?, { lifecycle? })
 
 A subclass of `Component` standing in for it: the methods in `impl` are

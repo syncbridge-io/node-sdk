@@ -41,9 +41,32 @@ export class RenameInput {
   declare name: string;
 }
 
+/** A device the meter knows */
+export class KnownDevice {
+  @DefineVariable({ type: VariableType.String, required: true })
+  declare code: string;
+
+  @DefineVariable({ type: VariableType.String })
+  declare name?: string;
+}
+
+export class MeterVariables {
+  @DefineVariable({
+    variables: KnownDevice,
+    isArray: true,
+    hotPlug: true,
+    maxOccurs: 3,
+    managed: { unique: 'code', update: ['name'] },
+  })
+  declare known?: KnownDevice[];
+}
+
 /** An app of a dashboard, written as it is told */
 @App({ className: 'Meter' })
 export class MeterApp extends AppBase {
+  @App.UseVariables(MeterVariables)
+  declare values: MeterVariables;
+
   @UseDashboard({ title: 'Meter' })
   declare readonly meter: MeterDashboard;
 

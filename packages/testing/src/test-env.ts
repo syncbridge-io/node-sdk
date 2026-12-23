@@ -3,15 +3,25 @@ import { randomUUID } from 'node:crypto';
 import net from 'node:net';
 import path from 'node:path';
 import type { Duplex } from 'node:stream';
+import { isDeepStrictEqual } from 'node:util';
 import {
   AppBase,
   AppFactory,
   ComponentBase,
+  CONFIG_ROWS_CONTEXT,
+  CONFIG_ROWS_MAX,
+  ConfigChangeError,
+  type ConfigChangeRequest,
+  type ConfigChangeResult,
+  type ConfigRowsContext,
   type DashboardAskRequest,
   ExtensionRegistry,
   type LogChannel,
   Profile,
+  resolveValueRefs,
+  SbError,
   ServiceStatus,
+  type VariableMetadata,
   type Widget,
   type WidgetMetadata,
 } from '@syncbridge/common';
@@ -98,6 +108,10 @@ export class TestEnv {
   protected _dashboards = new WeakMap<AppBase, TestDashboards>();
   /** The options each app was created with, for its updates */
   protected _appOptions = new WeakMap<AppBase, AppFactory.AppOptions>();
+  /** Each app's configuration as last saved: rows may not have come yet */
+  protected _saved = new WeakMap<AppBase, Profile>();
+  /** Each app's updates, one at a time */
+  protected _updates = new WeakMap<AppBase, Promise<void>>();
   protected _mocks: MockComponent<any>[] = [];
   /** Ends each use of this env's registry as the current one */
   protected _releases: (() => void)[] = [];
@@ -146,8 +160,9 @@ export class TestEnv {
       dashboardSink: op => dashboards.apply(op),
       dashboardCounters: dashboards.counters,
       dashboardActions: dashboards.actions,
+      changeConfig: async request => this._changeConfig(app, request),
     };
-    const app = await this._inNetwork(() =>
+    const app: T = await this._inNetwork(() =>
       AppFactory.createApp<T>(profile, appOptions),
     ).catch(e => {
       throw this._explainSerial(e);
@@ -162,6 +177,7 @@ export class TestEnv {
           this._inNetwork(() => (original as any)(...args));
       }
     this._apps.push(app);
+    this._saved.set(app, profile);
     this._appOptions.set(app, appOptions);
     this._logs.set(app, logger);
     this._channels.set(app, channels);
@@ -220,11 +236,107 @@ export class TestEnv {
       const current: Profile | undefined = app[AppFactory.PROFILE_KEY];
       if (current?.id) profile.id = current.id;
     }
-    await this._inNetwork(() =>
-      AppFactory.updateApp(app, profile, appOptions),
-    ).catch(e => {
+    const before = this._saved.get(app)!;
+    this._saved.set(app, profile);
+    await this._apply(app, () => profile).catch(e => {
+      if (this._saved.get(app) === profile) this._saved.set(app, before);
       throw this._explainSerial(e);
     });
+  }
+
+  /** Updates an app after the updates before it, by its profile as of then */
+  protected _apply(app: AppBase, profile: () => Profile): Promise<void> {
+    const update = (this._updates.get(app) ?? Promise.resolve()).then(() =>
+      this._inNetwork(() =>
+        AppFactory.updateApp(app, profile(), this._appOptions.get(app)),
+      ),
+    );
+    this._updates.set(
+      app,
+      update.catch(() => undefined),
+    );
+    return update;
+  }
+
+  /**
+   * Changes an app's configuration for it, as SyncBridge does: saved at
+   * once, then taken in by the app as any change - not waited for, as the
+   * app may wait for both
+   */
+  protected _changeConfig(
+    app: AppBase,
+    request: ConfigChangeRequest,
+  ): ConfigChangeResult {
+    const { path: elementPath, name } = request;
+    const refuse = (code: ConfigChangeError, message: string) =>
+      new SbError(message, { code });
+    const profile = structuredClone(this._saved.get(app)!);
+    let element: any = app;
+    let target: any = profile;
+    for (const key of elementPath ? elementPath.split('/') : []) {
+      element = element?.components?.[key];
+      target = target?.components?.[key];
+    }
+    const context: ConfigRowsContext | undefined =
+      element?.[CONFIG_ROWS_CONTEXT];
+    if (!target || !context)
+      throw refuse(
+        ConfigChangeError.NotAllowed,
+        `The app has no component "${elementPath}" any longer`,
+      );
+    const names = name.split('.');
+    const listName = names.pop()!;
+    let variables = context.variables;
+    let values = (target.values ??= {});
+    for (const group of names) {
+      variables = variables?.[group]?.variables;
+      values = values[group] ??= {};
+    }
+    const setting: VariableMetadata = variables![listName];
+    const list: any[] = (values[listName] ??= structuredClone(
+      setting.default ?? [],
+    ));
+    const { unique } = setting.managed!;
+    /* Its texts as the worker gets them: SyncBridge resolves a profile's */
+    const read = <V>(value: V): V =>
+      resolveValueRefs(
+        { values: { value } } as unknown as Profile,
+        () => undefined,
+      ).profile.values!.value;
+    const rowOf = (key: unknown) =>
+      list.find(r => String(r?.[unique]) === String(key));
+    if (request.op === 'add') {
+      const row = read(request.row);
+      if (rowOf(row[unique])) return { added: false };
+      const max = setting.maxOccurs ?? CONFIG_ROWS_MAX;
+      if (list.length >= max)
+        throw refuse(
+          ConfigChangeError.Full,
+          `"${name}" holds ${max} rows already`,
+        );
+      list.push(row);
+    } else {
+      const row = rowOf(read(request.key));
+      if (!row) return { found: false, updated: false };
+      const changed = Object.entries(read(request.values)).filter(
+        ([field, value]) => !isDeepStrictEqual(plain(row[field]), value),
+      );
+      if (!changed.length) return { found: true, updated: false };
+      for (const [field, value] of changed)
+        if (value === null) delete row[field];
+        else row[field] = value;
+    }
+    this._saved.set(app, profile);
+    setImmediate(() => {
+      if (!this._apps.includes(app)) return;
+      /* What is saved by then: a test may have saved another since */
+      this._apply(app, () => this._saved.get(app)!).catch(e =>
+        this._logs.get(app)?.error(e),
+      );
+    });
+    return request.op === 'add'
+      ? { added: true }
+      : { found: true, updated: true };
   }
 
   /**
@@ -585,6 +697,15 @@ export class TestPeer {
   async closeAll() {
     await Promise.all(this._connections.map(c => c.close()));
   }
+}
+
+/** A value as a change's is: null for none, a big integer as its digits */
+function plain(value: unknown): unknown {
+  return JSON.parse(
+    JSON.stringify(value ?? null, (_, v) =>
+      typeof v === 'bigint' ? String(v) : v,
+    ),
+  );
 }
 
 /** A component of an app by its path in the profile, `a/b` nested */

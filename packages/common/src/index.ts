@@ -2,6 +2,7 @@ export * from './app-factory.js';
 export * from './classes/app-base.js';
 export * from './classes/base-element.js';
 export * from './classes/component-base.js';
+export * from './classes/config-rows.js';
 export * from './classes/console-logger.js';
 export * from './classes/dashboard-base.js';
 export * from './classes/frame-stream.js';

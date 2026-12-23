@@ -4,6 +4,7 @@ import {
   AppBase,
   Component,
   ComponentBase,
+  type ConfigChangeRequest,
   DashboardBase,
   type DashboardOp,
   DefineVariable,
@@ -34,7 +35,20 @@ class PwPart extends ComponentBase {
   }
 }
 
+class PwTest {
+  @DefineVariable({ type: VariableType.String, required: true })
+  declare code: string;
+}
+
 class PwVariables {
+  @DefineVariable({
+    variables: PwTest,
+    isArray: true,
+    hotPlug: true,
+    managed: { unique: 'code' },
+  })
+  declare tests?: PwTest[];
+
   @DefineVariable({ type: VariableType.Number, default: 1, hotPlug: true })
   declare level: number;
 }
@@ -300,6 +314,40 @@ describe('AppWorker', () => {
     const r = await worker.updateProfile(profile({ level: 'high' }), logger);
     expect(r.issues?.[0]?.message).toBeDefined();
     expect(worker.app).toBeUndefined();
+  });
+
+  describe('a row added to its configuration', () => {
+    it('should hand it to the host, still where the profile changed, and refuse it without one', async () => {
+      const asked: ConfigChangeRequest[] = [];
+      worker = new AppWorker({
+        dataDirectory: '',
+        changeConfig: async request => {
+          asked.push(request);
+          return { added: true };
+        },
+      });
+      await worker.updateProfile(profile(), logger);
+      const app = worker.app as PwApp;
+      expect(await app.addConfigRow('tests', { code: 'GLU' })).toEqual({
+        added: true,
+      });
+      await worker.updateProfile(profile(), logger);
+      await app.addConfigRow('tests', { code: 'HGB' });
+      expect(await app.updateConfigRow('tests', 'HGB', {})).toEqual({
+        found: false,
+        updated: false,
+      });
+      expect(asked).toEqual([
+        { op: 'add', path: '', name: 'tests', row: { code: 'GLU' } },
+        { op: 'add', path: '', name: 'tests', row: { code: 'HGB' } },
+        { op: 'update', path: '', name: 'tests', key: 'HGB', values: {} },
+      ]);
+      worker = new AppWorker({ dataDirectory: '' });
+      await worker.updateProfile(profile(), logger);
+      await expect(
+        worker.app!.addConfigRow('tests', { code: 'GLU' }),
+      ).rejects.toMatchObject({ code: 'CONFIG_CHANGE_NOT_SUPPORTED' });
+    });
   });
 
   describe("a card's actions", () => {

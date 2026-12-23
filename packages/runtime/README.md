@@ -80,6 +80,18 @@ fails with an `SbError` of a `DashboardActionError` code, and only runs from
 `start()` until `stop()`. A host that does not give the option is sent
 neither.
 
+Given `changeConfig`, `AppWorker` lets the app and its components change
+their own lists marked `managed` (`addConfigRow` and `updateConfigRow` in
+`@syncbridge/common`). It is handed `{ op: 'add', path, name, row }` or
+`{ op: 'update', path, name, key, values }` - the element's path as in the
+profile's `components`, `''` for the app; the list, dotted in a group; the
+values checked, as a profile holds them, null for a field to empty - and
+answers `{ added }` or `{ found, updated }`, or an error whose `code` is a
+`ConfigChangeError`. It must answer once the change is saved, and not wait
+for `updateProfile`: the module may be waiting for the answer as it takes in
+an update. Without the option, both are refused with
+`CONFIG_CHANGE_NOT_SUPPORTED`.
+
 To tell which timer was left open, `AppWorker` arms `trackTimeoutSources()`
 when it is given its first profile with a logger at `debug` or `trace`:
 `endWorker` then logs, at debug level, each ref'd timer's delay, whether it
