@@ -432,6 +432,45 @@ describe("locales/ of a class's dashboards", () => {
     });
   });
 
+  it("should take the labels of a card's actions by name, and refuse one it has not", () => {
+    const withActions = () => {
+      const m = manifest();
+      m.apps[0].dashboards.monitor.widgets.push({
+        id: 'beds',
+        type: 'core.card@1',
+        title: { en: 'Beds', tr: 'Yataklar' },
+        properties: {
+          template: { type: 'text', value: 'row.name' },
+          actions: [{ name: 'inspect', label: 'Inspect' }],
+        },
+        data: { kind: 'table' },
+      } as any);
+      return m;
+    };
+    const tell = (actions: Record<string, string>) =>
+      write(path.join(pkgDir, 'locales', 'tr.json'), {
+        MonitorApp: {
+          dashboards: { monitor: { widgets: { beds: { actions } } } },
+        },
+      });
+    const lacking: string[] = [];
+    tell({});
+    pack(withActions(), lacking);
+    expect(lacking.join('\n')).toContain(
+      "MonitorApp's dashboard monitor.widgets.beds.actions inspect",
+    );
+    tell({ inspect: 'İncele' });
+    const m = withActions();
+    expect(pack(m).errors).toEqual([]);
+    expect(
+      (m.apps[0].dashboards.monitor.widgets.at(-1) as any).properties.actions,
+    ).toEqual([{ name: 'inspect', label: { en: 'Inspect', tr: 'İncele' } }]);
+    tell({ erase: 'Sil' });
+    expect(pack(withActions()).errors).toEqual([
+      'locales/tr.json: MonitorApp\'s dashboard actions of widget "beds" of "monitor" "erase" is not a text of it: inspect',
+    ]);
+  });
+
   it('should refuse what the class has not: a dashboard, a widget, a text not of it, a column, a unit its code tells not', () => {
     write(path.join(pkgDir, 'locales', 'tr.json'), {
       MonitorApp: {

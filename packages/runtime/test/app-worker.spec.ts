@@ -4,6 +4,7 @@ import {
   AppBase,
   Component,
   ComponentBase,
+  type ConfigChangeRequest,
   DashboardBase,
   type DashboardOp,
   DefineVariable,
@@ -34,7 +35,20 @@ class PwPart extends ComponentBase {
   }
 }
 
+class PwTest {
+  @DefineVariable({ type: VariableType.String, required: true })
+  declare code: string;
+}
+
 class PwVariables {
+  @DefineVariable({
+    variables: PwTest,
+    isArray: true,
+    hotPlug: true,
+    managed: { unique: 'code' },
+  })
+  declare tests?: PwTest[];
+
   @DefineVariable({ type: VariableType.Number, default: 1, hotPlug: true })
   declare level: number;
 }
@@ -42,6 +56,12 @@ class PwVariables {
 class PwDashboard extends DashboardBase {
   @Widget.Chart({ title: 'Traffic', series: ['rx'], interval: 60 })
   declare readonly traffic: Widget.Chart;
+
+  @Widget.Cards({
+    template: { type: 'text', value: 'row.name' },
+    actions: [{ name: 'inspect', label: 'Inspect', when: 'row.online' }],
+  })
+  declare readonly beds: Widget.Cards;
 }
 
 @App({ className: 'PwApp' })
@@ -294,6 +314,122 @@ describe('AppWorker', () => {
     const r = await worker.updateProfile(profile({ level: 'high' }), logger);
     expect(r.issues?.[0]?.message).toBeDefined();
     expect(worker.app).toBeUndefined();
+  });
+
+  describe('a row added to its configuration', () => {
+    it('should hand it to the host, still where the profile changed, and refuse it without one', async () => {
+      const asked: ConfigChangeRequest[] = [];
+      worker = new AppWorker({
+        dataDirectory: '',
+        changeConfig: async request => {
+          asked.push(request);
+          return { added: true };
+        },
+      });
+      await worker.updateProfile(profile(), logger);
+      const app = worker.app as PwApp;
+      expect(await app.addConfigRow('tests', { code: 'GLU' })).toEqual({
+        added: true,
+      });
+      await worker.updateProfile(profile(), logger);
+      await app.addConfigRow('tests', { code: 'HGB' });
+      expect(await app.updateConfigRow('tests', 'HGB', {})).toEqual({
+        found: false,
+        updated: false,
+      });
+      expect(asked).toEqual([
+        { op: 'add', path: '', name: 'tests', row: { code: 'GLU' } },
+        { op: 'add', path: '', name: 'tests', row: { code: 'HGB' } },
+        { op: 'update', path: '', name: 'tests', key: 'HGB', values: {} },
+      ]);
+      worker = new AppWorker({ dataDirectory: '' });
+      await worker.updateProfile(profile(), logger);
+      await expect(
+        worker.app!.addConfigRow('tests', { code: 'GLU' }),
+      ).rejects.toMatchObject({ code: 'CONFIG_CHANGE_NOT_SUPPORTED' });
+    });
+  });
+
+  describe("a card's actions", () => {
+    const run = (action = 'inspect') => ({
+      widget: 'dash/beds',
+      action,
+      key: 'b1',
+      user: { name: 'ayse' },
+      id: 'r1',
+    });
+    const rowsSent = (sent: DashboardOp[][]) =>
+      sent.flat().filter(op => op.op === 'upsert' || op.op === 'actions');
+
+    it('should send none to a host that does not know them, nor run one', async () => {
+      const sent: DashboardOp[][] = [];
+      worker = new AppWorker({
+        dataDirectory: '',
+        dashboardSink: ops => sent.push(ops),
+      });
+      await worker.updateProfile(profile(), logger);
+      await worker.start();
+      const { beds } = (worker.app as PwApp).dash;
+      beds.onAction('inspect', () => undefined);
+      beds.upsert('b1', { online: true });
+      beds.refreshActions();
+      await expect(worker.runDashboardAction(run())).rejects.toThrow(
+        /started without dashboard actions/,
+      );
+      await worker.stop();
+      expect(rowsSent(sent)).toEqual([
+        {
+          op: 'upsert',
+          widget: 'dash/beds',
+          key: 'b1',
+          row: { online: true },
+        },
+      ]);
+    });
+
+    it('should send them with the rows and run one, from start until stop, an ask waiting then ended', async () => {
+      const sent: DashboardOp[][] = [];
+      worker = new AppWorker({
+        dataDirectory: '',
+        dashboardActions: true,
+        dashboardSink: ops => sent.push(ops),
+      });
+      await worker.updateProfile(profile(), logger);
+      const { beds } = (worker.app as PwApp).dash;
+      beds.upsert('b1', { online: true });
+      const answers: unknown[] = [];
+      beds.onAction('inspect', async ({ user, ask }) => {
+        answers.push(await ask({ title: 'Sure?' }));
+        return { message: `Done for ${user.name}` };
+      });
+      await expect(worker.runDashboardAction(run())).rejects.toMatchObject({
+        code: 'DASHBOARD_ACTION_NOT_RUNNING',
+      });
+      await worker.start();
+      expect(
+        await worker.runDashboardAction(run(), { ask: async () => true }),
+      ).toEqual({ message: 'Done for ayse' });
+      /* Never answered: the stop ends it */
+      const waiting = worker.runDashboardAction(run(), {
+        ask: () => new Promise(() => undefined),
+      });
+      await new Promise(r => setTimeout(r, 20));
+      await worker.stop();
+      expect(await waiting).toEqual({ message: 'Done for ayse' });
+      expect(answers).toEqual([true, undefined]);
+      await expect(worker.runDashboardAction(run())).rejects.toMatchObject({
+        code: 'DASHBOARD_ACTION_NOT_RUNNING',
+      });
+      expect(rowsSent(sent)).toEqual([
+        {
+          op: 'upsert',
+          widget: 'dash/beds',
+          key: 'b1',
+          row: { online: true },
+          actions: ['inspect'],
+        },
+      ]);
+    });
   });
 
   it("should keep a chart's counts in the worker, sending what was counted as it stops", async () => {

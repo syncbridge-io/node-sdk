@@ -173,6 +173,7 @@ export const CORE_WIDGET_TYPES: readonly WidgetTypeSpec[] = [
       cardTone: { type: 'string' },
       cardColor: { type: 'string' },
       cardHint: { type: 'string' },
+      actions: { type: 'array' },
     },
   },
   {
@@ -310,6 +311,8 @@ export function widgetIssues(
     for (const name of ['cardTone', 'cardHint'])
       if (typeof props[name] === 'string' && !bindsTo(props[name], ['row']))
         issues.push(`"${name}" binds row.<field>`);
+    if (Array.isArray(props.actions))
+      issues.push(...actionIssues(props.actions));
     const color = props.cardColor;
     if (
       typeof color === 'string' &&
@@ -320,6 +323,31 @@ export function widgetIssues(
       issues.push(
         `"cardColor" is one of ${WIDGET_TONES.join(', ')}, a color as #rrggbb, or binds row.<field>`,
       );
+  }
+  return issues;
+}
+
+/** What is wrong with a card's actions: their names, labels and icons */
+function actionIssues(actions: any[]): string[] {
+  const issues: string[] = [];
+  if (actions.length > DASHBOARD_LIMITS.actions)
+    issues.push(`at most ${DASHBOARD_LIMITS.actions} actions`);
+  const names = new Set<string>();
+  for (const a of actions) {
+    if (typeof a?.name !== 'string' || !ID.test(a.name)) {
+      issues.push(
+        `"${a?.name}" is not an action's name: letters, digits, _ and -`,
+      );
+      continue;
+    }
+    if (names.has(a.name)) issues.push(`the action "${a.name}" is named twice`);
+    names.add(a.name);
+    if (a.label == null || localizedTextProblems(a.label, 'it').length)
+      issues.push(
+        `the action "${a.name}" needs a label: a text, or text by language`,
+      );
+    if (a.icon != null && (typeof a.icon !== 'string' || !a.icon))
+      issues.push(`the action "${a.name}": its icon is a name`);
   }
   return issues;
 }

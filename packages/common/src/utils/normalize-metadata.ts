@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { deepClone, merge } from '@jsopen/objects';
 import type { Type } from 'ts-gems';
 import type { Validator } from 'valgen';
+import { managedIssues } from '../classes/config-rows.js';
 import { SbValidationError } from '../classes/sb-error.js';
 import { StackExecutor } from '../classes/stack-executor.js';
 import { VARIABLE_CONTAINER } from '../constants.js';
@@ -62,12 +63,7 @@ export async function normalizeAppMetadataSilent(
   if (value) merge(value, metadata, { keepExisting: true, deep: 'full' });
   return {
     metadata: value || cloned,
-    issues: errors?.map(x => ({
-      message: x.message,
-      severity: 'error',
-      location: x.location,
-      code: 'validation-error:' + x.rule,
-    })),
+    issues: definitionIssues(errors, cloned.variables),
   };
 }
 
@@ -119,13 +115,30 @@ export async function normalizeComponentMetadataSilent(
   if (value) merge(value, metadata, { keepExisting: true, deep: 'full' });
   return {
     metadata: value || cloned,
-    issues: errors?.map(x => ({
+    issues: definitionIssues(errors, cloned.variables),
+  };
+}
+
+/** What the model's decoder refused, and settings wrongly `managed` */
+function definitionIssues(
+  errors: { message: string; location?: string; rule?: string }[] | undefined,
+  variables: VariableMetadataRecord | undefined,
+): StackExecutor.Issue[] | undefined {
+  const issues: StackExecutor.Issue[] = [
+    ...(errors || []).map(x => ({
       message: x.message,
-      severity: 'error',
+      severity: 'error' as const,
       location: x.location,
       code: 'validation-error:' + x.rule,
     })),
-  };
+    ...managedIssues(variables).map(x => ({
+      message: x.message,
+      severity: 'error' as const,
+      location: `variables/${x.name.replaceAll('.', '/')}`,
+      code: 'validation-error:managed',
+    })),
+  ];
+  return issues.length ? issues : undefined;
 }
 
 /**

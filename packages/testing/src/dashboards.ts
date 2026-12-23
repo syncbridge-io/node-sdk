@@ -2,6 +2,7 @@ import {
   type AppMetadata,
   coreWidgetType,
   DASHBOARD_LIMITS,
+  DashboardActions,
   type DashboardAttention,
   DashboardCounters,
   type DashboardMetadataRecord,
@@ -31,7 +32,11 @@ export type DashboardData = (
       at: number;
     }
   | { kind: 'series'; series: Record<string, [number, number][]> }
-  | { kind: 'table'; rows: { key: string; row: DashboardRow }[] }
+  | {
+      kind: 'table';
+      /** `actions`: those the row has, where its widget declares any */
+      rows: { key: string; row: DashboardRow; actions?: string[] }[];
+    }
   | { kind: 'feed'; rows: { at: number; row: DashboardRow }[] }
 ) & { attention?: DashboardAttention[] };
 
@@ -50,8 +55,12 @@ export class TestDashboards {
   protected _metadata?: AppMetadata;
   /** Its charts' counts: written as points when the test flushes them */
   readonly counters = new DashboardCounters(op => this.apply(op));
+  /** Its cards' actions, run by the test */
+  readonly actions = new DashboardActions();
 
-  constructor(protected _warn: (message: string) => void = () => undefined) {}
+  constructor(protected _warn: (message: string) => void = () => undefined) {
+    this.actions.open();
+  }
 
   /** The app's metadata, its widgets' definitions read from it */
   set metadata(metadata: AppMetadata | undefined) {
@@ -167,8 +176,13 @@ export class TestDashboards {
       case 'upsert': {
         const rows = before?.kind === 'table' ? [...before.rows] : [];
         const at = rows.findIndex(r => r.key === op.key);
-        if (at >= 0) rows[at] = { key: op.key, row: op.row };
-        else rows.push({ key: op.key, row: op.row });
+        const row = {
+          key: op.key,
+          row: op.row,
+          ...(op.actions ? { actions: op.actions } : {}),
+        };
+        if (at >= 0) rows[at] = row;
+        else rows.push(row);
         const kept = rows.slice(-dataMax('table', widget.data.max));
         this._data.set(op.widget, { kind: 'table', rows: kept });
         if (kept.length < rows.length)
@@ -188,6 +202,17 @@ export class TestDashboards {
         this._data.set(op.widget, { kind: 'table', rows });
         const keys = new Set(rows.map(r => r.key));
         this._dropAttention(op.widget, key => !keys.has(key));
+        return;
+      }
+      case 'actions': {
+        if (before?.kind !== 'table') return;
+        const changed = new Map(op.rows.map(r => [r.key, r.actions]));
+        this._data.set(op.widget, {
+          kind: 'table',
+          rows: before.rows.map(r =>
+            changed.has(r.key) ? { ...r, actions: changed.get(r.key) } : r,
+          ),
+        });
         return;
       }
       case 'append': {

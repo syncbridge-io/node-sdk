@@ -16,6 +16,28 @@ export class VariableMetadataRecord {
 }
 
 /**
+ * What of a list its worker may change
+ */
+@ComplexType({
+  description: 'What a worker may change in a list of its own configuration',
+})
+export class ManagedMetadata {
+  @ApiField({
+    description:
+      "The row's field that tells it apart, a required text or number: a row whose value is there already is not added",
+    required: true,
+  })
+  declare unique: string;
+
+  @ApiField({
+    description:
+      "The row's fields the worker may change in a row there already, its user's own too: not its unique, nor a secret. None given: it only adds rows",
+    type: ArrayType(String),
+  })
+  declare update?: string[];
+}
+
+/**
  *
  */
 @ComplexType({
@@ -121,6 +143,13 @@ export class VariableMetadata {
       'Maximum number of items in the array. Available if isArray is true',
   })
   declare maxOccurs?: number;
+
+  @ApiField({
+    description:
+      'Lets the worker add rows to the list itself, and change the fields named (addConfigRow, updateConfigRow). Available if it is a list of groups that applies while running (hotPlug)',
+    type: ManagedMetadata,
+  })
+  declare managed?: ManagedMetadata;
 
   @ApiField({
     description: 'Determine if the variable is required or not',

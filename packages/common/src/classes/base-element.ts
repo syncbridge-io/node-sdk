@@ -4,6 +4,13 @@ import type { ILogger } from '../interfaces/index.js';
 import { ServiceStatus } from '../models/index.js';
 import type { ComponentBase } from './component-base.js';
 import { attachComponent } from './component-links.js';
+import {
+  addConfigRow,
+  type AddConfigRowResult,
+  CONFIG_ROWS_CONTEXT,
+  updateConfigRow,
+  type UpdateConfigRowResult,
+} from './config-rows.js';
 import { Runnable } from './runnable.js';
 
 export abstract class BaseElement<
@@ -97,6 +104,43 @@ export abstract class BaseElement<
    */
   protected setActivity(text?: string, tone?: Widget.Tone): void {
     this._setLine('activity', text, tone);
+  }
+
+  /**
+   * Adds a row to one of the element's own lists in its worker's
+   * configuration: something its user has not defined yet, seen as it runs -
+   * a device, a test. The list's definition allows it (`managed`).
+   *
+   * It resolves once saved, or with `added: false` when a row with the same
+   * `unique` value is there already. The list comes with the row as any
+   * change of the user's does, with `values-updated`: not necessarily
+   * before this resolves.
+   *
+   * @param name - The list's name; one in a group by its dotted path
+   * @param row - The row, complete: checked as a profile's is
+   * @throws SbError of a `ConfigChangeError` code
+   */
+  async addConfigRow(name: string, row: object): Promise<AddConfigRowResult> {
+    return addConfigRow(this[CONFIG_ROWS_CONTEXT], name, row);
+  }
+
+  /**
+   * Changes a row of one of the element's own lists, as `addConfigRow` adds
+   * one: the fields its definition names in `managed.update`, no other. A
+   * row that is not there is not made: `found` is false. With the same
+   * values nothing is saved: `updated` is false.
+   *
+   * @param name - The list's name; one in a group by its dotted path
+   * @param key - The row's `unique` value
+   * @param values - The fields to change; null empties one not required
+   * @throws SbError of a `ConfigChangeError` code
+   */
+  async updateConfigRow(
+    name: string,
+    key: string | number,
+    values: object,
+  ): Promise<UpdateConfigRowResult> {
+    return updateConfigRow(this[CONFIG_ROWS_CONTEXT], name, key, values);
   }
 
   protected _setLine(

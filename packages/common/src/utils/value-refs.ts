@@ -156,6 +156,17 @@ function mapStrings(
 }
 
 /**
+ * A value tree whose texts are data, as a profile holds them: each `${{`
+ * written `$${{`, so none is read as a reference
+ */
+export function escapeValueRefs<T>(values: T): T {
+  return mapStrings(values, '', text =>
+    /* A function: "$$" in a replacement text is a single "$" */
+    text.replaceAll(OPEN, () => '$' + OPEN),
+  );
+}
+
+/**
  * A profile with the references of its values resolved - the app's and
  * each component's, nothing else of it - by `lookup`; the references it
  * does not answer, qualified ("vars.HBYS_URL"), and the expressions that

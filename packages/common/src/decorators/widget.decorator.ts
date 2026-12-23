@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import type { Type } from 'ts-gems';
 import { DASHBOARD_CONTAINER } from '../constants.js';
 import {
   type DataKind,
@@ -40,6 +41,13 @@ export function Widget(
       throw new TypeError('Property key must be a string');
     const container = ownContainer(target);
     container.widgets[propertyKey] = widgetMetadataOf(propertyKey, definition);
+    /* Its actions with their functions: kept apart from its metadata, which
+     * is written to the manifest. Its base's go with the base's widget */
+    const actions = { ...container.actions };
+    delete actions[propertyKey];
+    if (definition.actions?.length) actions[propertyKey] = definition.actions;
+    if (Object.keys(actions).length) container.actions = actions;
+    else delete container.actions;
   };
 }
 
@@ -53,6 +61,8 @@ export interface DashboardContainer {
   }[];
   /** By id, in the order defined */
   widgets: Record<string, WidgetMetadata>;
+  /** Its cards' actions as the class gives them, by widget id */
+  actions?: Record<string, readonly Widget.CardAction<any>[]>;
 }
 
 /** The container on a dashboard class' prototype, made its own */
@@ -66,6 +76,7 @@ export function ownContainer(prototype: Object): DashboardContainer {
   const own: DashboardContainer = {
     ...(base?.sections ? { sections: [...base.sections] } : {}),
     widgets: { ...base?.widgets },
+    ...(base?.actions ? { actions: { ...base.actions } } : {}),
   };
   Reflect.defineMetadata(DASHBOARD_CONTAINER, own, prototype);
   return own;
@@ -76,7 +87,9 @@ export function widgetMetadataOf(
   id: string,
   definition: Widget.Definition<any>,
 ): WidgetMetadata {
+  /* Not the actions as given: they hold functions */
   const { size, data, ...rest } = definition;
+  delete rest.actions;
   return new WidgetMetadata({
     ...rest,
     id,
@@ -125,6 +138,8 @@ export const WIDGET_COLORS: readonly Widget.Color[] = [
   'fuchsia',
 ];
 
+const ACTION_BINDING = /^row\.[A-Za-z0-9_-]+$/;
+
 /** How a widget, a row or a row's field draws attention, until cleared */
 export const WIDGET_ATTENTIONS: readonly Widget.Attention[] = [
   'highlight',
@@ -168,6 +183,8 @@ export namespace Widget {
       interval?: number;
       series?: string[];
     };
+    /** Its cards' actions, as given: `properties` tells their names, labels and icons */
+    actions?: readonly CardAction<any>[];
     /** Only for the type: never set */
     readonly __holds?: H;
   }
@@ -400,7 +417,108 @@ export namespace Widget {
     attend(options: AttendOptions): void;
   }
   export type Chart = Series;
-  export type Cards<R extends Row = Row> = Table<R>;
+  export interface Cards<R extends Row = Row> extends Table<R> {
+    /**
+     * Registers what an action of its cards does (`actions`); a later one
+     * for the same action takes its place. Until then the action is not
+     * offered. Returns what removes it
+     */
+    onAction(name: string, handler: ActionHandler<R>): () => void;
+    /**
+     * Asks each action's `when` again - of a row, or of all - when it looks
+     * at more than the row and that changed. A row written asks by itself
+     */
+    refreshActions(key?: string): void;
+  }
+
+  /* --- A card's actions --- */
+
+  /** An action a card offers its user: the worker runs it */
+  export interface CardAction<R extends Row = Row> {
+    /** Its name on the widget: letters, digits, _ and - */
+    name: string;
+    label: LocalizedText;
+    /** A name of the web UI's icon set: one not known draws none */
+    icon?: string;
+    /**
+     * Whether a card has it: a row's field (`row.<field>`), or a function,
+     * run in the worker as the row is written and again as the action is
+     * run. It answers at once, not with a promise; one that throws offers
+     * no action. Not given, every card has it
+     */
+    when?: `row.${string}` | ((context: ActionContext<R>) => boolean);
+  }
+
+  export interface ActionContext<R extends Row = Row> {
+    key: string;
+    /** The row as the app wrote it */
+    row: R;
+    /** The dashboard the widget is in */
+    dashboard: any;
+  }
+
+  /** Who ran an action */
+  export interface ActionUser {
+    name: string;
+  }
+
+  /** An action run on a row */
+  export interface ActionRun<R extends Row = Row> {
+    key: string;
+    /** The row as the app last wrote it; not changed while it runs */
+    row: R;
+    user: ActionUser;
+    /** The run's id */
+    id: string;
+    /** Asks the user who ran it */
+    ask: Ask;
+  }
+
+  export interface ActionResult {
+    /** Told to the user: at most 500 characters in each language */
+    message?: LocalizedText;
+  }
+
+  /** What an action does; an error it throws is told the user by its message */
+  export type ActionHandler<R extends Row = Row> = (
+    run: ActionRun<R>,
+  ) => ActionResult | void | Promise<ActionResult | void>;
+
+  export interface AskOptions {
+    title?: LocalizedText;
+    /** Shown over the fields: why what was given before was not taken */
+    error?: LocalizedText;
+  }
+
+  export interface AskInputOptions<T> extends AskOptions {
+    /**
+     * The fields asked for: a class of `@DefineVariable`s, their labels by
+     * language in the code. No secret, no list of groups; a variable
+     * with an `enumSource` only with its `choices`
+     */
+    input: Type<T>;
+    /** What the fields open with */
+    values?: Partial<T>;
+    /** Fields' choices as it runs, at most 1000 each: the answer is one's value */
+    choices?: { [K in keyof T]?: readonly AskChoice[] };
+  }
+
+  export type AskChoice =
+    | string
+    | number
+    | boolean
+    | { value: string | number | boolean; label?: LocalizedText };
+
+  /**
+   * Asks the user who ran the action, one thing at a time: the fields'
+   * values, checked by their variables - or true, where no `input` is
+   * given: a yes or no question. Undefined when the user gave up or did
+   * not answer in time, or the worker stops
+   */
+  export interface Ask {
+    <T>(options: AskInputOptions<T>): Promise<T | undefined>;
+    (options?: AskOptions): Promise<true | undefined>;
+  }
   export type Gauge = Value<number | null>;
   export type Progress = Value<number | null>;
   /** A row per category, its key the category's */
@@ -487,7 +605,7 @@ export namespace Widget {
     max?: number;
   }
 
-  export interface CardsOptions extends Options {
+  export interface CardsOptions<R extends Row = Row> extends Options {
     /** One card's look; its `row.<field>`s are the row's */
     template: TemplateNode;
     /**
@@ -512,6 +630,11 @@ export namespace Widget {
     cardColor?: Tone | (string & {});
     /** A card's hint, bound: `row.<field>` */
     cardHint?: string;
+    /**
+     * What the user can do with a card, from its menu: at most 10. What
+     * each does is registered as the app starts: `cards.onAction(name, ...)`
+     */
+    actions?: readonly CardAction<R>[];
     /** At most this many cards */
     max?: number;
   }
@@ -614,8 +737,18 @@ export namespace Widget {
 
   /** A card per row: a device's card, kept by its key */
   export function cards<R extends Row = Row>(
-    o: CardsOptions,
+    o: CardsOptions<R>,
   ): Definition<Cards<R>> {
+    const actions = o.actions?.length ? o.actions : undefined;
+    for (const { name, when } of actions || [])
+      if (
+        when != null &&
+        typeof when !== 'function' &&
+        !(typeof when === 'string' && ACTION_BINDING.test(when))
+      )
+        throw new TypeError(
+          `The action "${name}": its when is a function or binds row.<field>`,
+        );
     return {
       ...base(o),
       type: 'core.card@1',
@@ -626,8 +759,12 @@ export namespace Widget {
         cardTone: o.cardTone,
         cardColor: o.cardColor,
         cardHint: o.cardHint,
+        actions: actions?.map(a =>
+          omitUndefined({ name: a.name, label: a.label, icon: a.icon }),
+        ),
       }),
       data: omitUndefined({ kind: 'table' as const, max: o.max }),
+      ...(actions ? { actions } : {}),
     };
   }
 
@@ -710,7 +847,8 @@ export namespace Widget {
   export const Chart = (o: ChartOptions) => Widget(chart(o));
   export const Feed = (o: ListOptions) => Widget(feed(o));
   export const Table = (o: ListOptions) => Widget(table(o));
-  export const Cards = (o: CardsOptions) => Widget(cards(o));
+  export const Cards = <R extends Row = Row>(o: CardsOptions<R>) =>
+    Widget(cards(o));
   export const Gauge = (o: GaugeOptions) => Widget(gauge(o));
   export const Progress = (o: GaugeOptions) => Widget(progress(o));
   export const Bars = (o: CategoryOptions = {}) => Widget(bars(o));

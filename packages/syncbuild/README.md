@@ -345,8 +345,8 @@ told under `components`, a slot within one by its dotted path:
 
 Its dashboards (`@UseDashboard`) are told under `dashboards`, by name: a
 dashboard's title and description, its sections' and widgets' by id, a
-widget's unit, its columns' titles by field and its chart's series'
-names:
+widget's unit, its columns' titles by field, its chart's series' names and
+its cards' actions' labels by name:
 
 ```json
 {
@@ -357,7 +357,8 @@ names:
         "sections": { "beds": { "title": "Yataklar" } },
         "widgets": {
           "traffic": { "title": "Trafik", "unit": "B/sn", "series": { "rx": "Alınan" } },
-          "devices": { "columns": { "seen": "Son görülme" } }
+          "devices": { "columns": { "seen": "Son görülme" } },
+          "beds": { "actions": { "inspect": "İncele" } }
         }
       }
     }

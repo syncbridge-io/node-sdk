@@ -42,6 +42,45 @@ describe('DashboardCoalescer', () => {
     expect(batches[1]).toEqual([{ op: 'clear', widget: 'd/t' }]);
   });
 
+  it("should send a row's actions with the row where it is still to go, else alone, none of a row gone", () => {
+    const actions = (rows: Record<string, string[]>) =>
+      c.push({
+        op: 'actions',
+        widget: 'd/t',
+        rows: Object.entries(rows).map(([key, a]) => ({ key, actions: a })),
+      });
+    const row = { v: 1 };
+    c.push({ op: 'upsert', widget: 'd/t', key: 'a', row, actions: ['x'] });
+    actions({ a: ['x', 'y'], b: ['x'], c: ['x'] });
+    actions({ b: [] });
+    c.push({ op: 'remove', widget: 'd/t', key: 'c' });
+    c.flush();
+    expect(batches[0]).toEqual([
+      { op: 'upsert', widget: 'd/t', key: 'a', row, actions: ['x', 'y'] },
+      { op: 'remove', widget: 'd/t', key: 'c' },
+      { op: 'actions', widget: 'd/t', rows: [{ key: 'b', actions: [] }] },
+    ]);
+    c.push({
+      op: 'replace',
+      widget: 'd/t',
+      rows: [{ key: 'a', row, actions: [] }],
+    });
+    actions({ a: ['y'], gone: ['x'] });
+    c.flush();
+    expect(batches[1]).toEqual([
+      {
+        op: 'replace',
+        widget: 'd/t',
+        rows: [{ key: 'a', row, actions: ['y'] }],
+      },
+    ]);
+    actions({ a: ['x'] });
+    c.push({ op: 'clear', widget: 'd/t' });
+    actions({ a: ['y'] });
+    c.flush();
+    expect(batches[2]).toEqual([{ op: 'clear', widget: 'd/t' }]);
+  });
+
   it("should send a series' points and a feed's rows together, within the bounds, a clear dropping those before", () => {
     c.push({ op: 'point', widget: 'd/s', series: 'in', value: 1, at: 1 });
     c.push({ op: 'clear', widget: 'd/s', series: 'in' });

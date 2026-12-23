@@ -35,13 +35,15 @@ import { findWorkspacePackage } from '../workspace.js';
  * "description": ... } } }.
  *
  * Its dashboards by their names; in each, its sections and widgets by id,
- * a widget's columns by field and its chart's series by name:
+ * a widget's columns by field, its chart's series and its cards' actions by
+ * name:
  *
  *   { "dashboards": { "monitor": { "title": "Monitör",
  *     "sections": { "beds": { "title": "Yataklar" } },
  *     "widgets": { "traffic": { "title": "Trafik", "unit": "B/sn",
  *       "series": { "rx": "Alınan" } },
- *       "devices": { "columns": { "seen": "Son görülme" } } } } } }
+ *       "devices": { "columns": { "seen": "Son görülme" } },
+ *       "beds": { "actions": { "inspect": "İncele" } } } } } }
  *
  * A column with no title, a series with no label, is named by its field
  * or its name in the package's language.
@@ -63,6 +65,8 @@ const ELEMENT_TEXTS = ['displayName', 'description', 'summary'] as const;
 const PLUGIN_TEXTS = ['title', 'description'] as const;
 const VARIABLE_TEXTS = ['label', 'description'] as const;
 const DASHBOARD_TEXTS = ['title', 'description'] as const;
+/** What of a widget is told by name: its columns, series and actions */
+const WIDGET_LISTS = ['columns', 'series', 'actions'] as const;
 /** What a class built on another does not take of it: its own name */
 const NOT_INHERITED = ['displayName', 'title'];
 
@@ -90,7 +94,7 @@ interface Texts {
   components: Record<string, Record<string, string>>;
   /**
    * By dashboard texts' paths: "monitor", "monitor.sections.beds",
-   * "monitor.widgets.traffic", its ".columns" and ".series"
+   * "monitor.widgets.traffic", its ".columns", ".series" and ".actions"
    */
   dashboards: Record<string, Record<string, string>>;
 }
@@ -597,7 +601,11 @@ function flatDashboards(
     errors.push(`${whose} dashboards are an object, by dashboard`.trim());
     return { texts, errors };
   }
-  const own = (p: string, told: Record<string, any>, nested: string[]) => {
+  const own = (
+    p: string,
+    told: Record<string, any>,
+    nested: readonly string[],
+  ) => {
     const t: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(told))
       if (!nested.includes(k)) t[k] = v;
@@ -621,9 +629,9 @@ function flatDashboards(
           errors.push(`${of(p)}: its texts are an object`);
           continue;
         }
-        own(p, it, group === 'widgets' ? ['columns', 'series'] : []);
+        own(p, it, group === 'widgets' ? WIDGET_LISTS : []);
         if (group !== 'widgets') continue;
-        for (const by of ['columns', 'series'] as const) {
+        for (const by of WIDGET_LISTS) {
           if (it[by] === undefined) continue;
           if (!isMap(it[by]))
             errors.push(`${of(p)}: its ${by} are an object, by name`);
@@ -670,7 +678,8 @@ interface DashboardSlot {
 /**
  * The texts a dashboard's path names, by key: a dashboard's, a section's,
  * a widget's - its unit where its code tells one - a widget's columns by
- * field, its series by name. None where the path names nothing
+ * field, its series and its cards' actions by name. None where the path
+ * names nothing
  */
 function dashboardSlots(
   dashboards: Record<string, any> | undefined,
@@ -708,6 +717,17 @@ function dashboardSlots(
             own: c.title ?? c.field,
             set: (t: LocalizedText) => (c.title = t),
           },
+        ]),
+    );
+  }
+  if (by === 'actions') {
+    const actions: any[] = Array.isArray(props.actions) ? props.actions : [];
+    return Object.fromEntries(
+      actions
+        .filter(a => isMap(a) && typeof a.name === 'string')
+        .map(a => [
+          a.name,
+          { own: a.label, set: (t: LocalizedText) => (a.label = t) },
         ]),
     );
   }
@@ -754,6 +774,10 @@ function walkDashboardTexts(
         if (c?.title !== undefined) fn(`${p}.columns`, c.field, c.title);
       for (const [s, label] of Object.entries<any>(w?.properties?.labels ?? {}))
         fn(`${p}.series`, s, label);
+      for (const a of Array.isArray(w?.properties?.actions)
+        ? w.properties.actions
+        : [])
+        if (a?.label !== undefined) fn(`${p}.actions`, a.name, a.label);
     }
   }
 }

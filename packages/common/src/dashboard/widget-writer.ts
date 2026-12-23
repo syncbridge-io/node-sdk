@@ -15,8 +15,15 @@ import {
   isTextByLanguage,
   type LocalizedText,
 } from '../registry/localized-text.js';
+import { CardActions, type DashboardActions } from './actions.js';
 import type { DashboardCounters } from './counters.js';
-import { countIntervalMs, DASHBOARD_LIMITS, dashboardPath } from './limits.js';
+import {
+  countIntervalMs,
+  DASHBOARD_LIMITS,
+  dashboardPath,
+  dataMax,
+} from './limits.js';
+import { copyText, isShortText } from './texts.js';
 
 const STATUSES: readonly string[] = ['ok', 'warning', 'error', 'unknown'];
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -40,12 +47,25 @@ export type DashboardOp =
     }
   | { op: 'point'; widget: string; series: string; value: number; at: number }
   | { op: 'clear'; widget: string; series?: string }
-  | { op: 'upsert'; widget: string; key: string; row: DashboardRow }
+  /** `actions`: which of its widget's actions the row has, where it declares any */
+  | {
+      op: 'upsert';
+      widget: string;
+      key: string;
+      row: DashboardRow;
+      actions?: string[];
+    }
   | { op: 'remove'; widget: string; key: string }
   | {
       op: 'replace';
       widget: string;
-      rows: { key: string; row: DashboardRow }[];
+      rows: { key: string; row: DashboardRow; actions?: string[] }[];
+    }
+  /** The rows whose actions changed, their data as it was */
+  | {
+      op: 'actions';
+      widget: string;
+      rows: { key: string; actions: string[] }[];
     }
   | { op: 'append'; widget: string; row: DashboardRow; at: number }
   /** Attention drawn to the widget, a row or a row's field, or ended */
@@ -93,10 +113,12 @@ export class WidgetWriter
   implements
     Widget.Value<any>,
     Widget.Series,
-    Widget.Table<any>,
+    Widget.Cards<any>,
     Widget.Feed<any>
 {
   protected _told = new Set<string>();
+  protected _actions?: CardActions;
+  protected _host?: DashboardActions;
 
   constructor(
     readonly metadata: WidgetMetadata,
@@ -128,6 +150,81 @@ export class WidgetWriter
     if (warn) this._warn = warn;
     this._counters = counters;
     this._silent = silent;
+    /* No longer shown: its rows are not kept up, nor kept */
+    if (silent) this._actions?.rows.clear();
+  }
+
+  /** Its actions as the worker runs, where it declares any */
+  get actions(): CardActions | undefined {
+    return this._actions;
+  }
+
+  /**
+   * Gives it its actions, as its definition has them, its dashboard, and
+   * the worker's: without the worker's they are neither told nor kept
+   */
+  configureActions(
+    declared: readonly Widget.CardAction<any>[] | undefined,
+    dashboard: unknown,
+    host?: DashboardActions,
+  ) {
+    if (!declared?.length || this.metadata.data.kind !== 'table') return;
+    this._actions ??= new CardActions(
+      declared,
+      dashboard,
+      dataMax('table', this.metadata.data.max),
+      (action, why) =>
+        this.tellOnce(
+          `whether to offer its action "${action}" failed: ${why}`,
+          `when ${action}`,
+        ),
+    );
+    if (this._host !== host) this._host?.delete(this);
+    this._host = host;
+    host?.add(this);
+  }
+
+  /** Defined anew: the rows of its earlier one, still shown, are its own */
+  takeOver(before: WidgetWriter) {
+    before._host?.delete(before);
+    if (!this._actions || this._silent) return;
+    for (const [key, entry] of before._actions?.rows || [])
+      this._actions.rows.set(key, { ...entry });
+    this.refreshActions();
+  }
+
+  onAction(name: string, handler: Widget.ActionHandler<any>): () => void {
+    const actions = this._actions;
+    if (!actions?.declared.some(a => a.name === name)) {
+      this.tellOnce(`it has no action "${name}" to handle`);
+      return () => undefined;
+    }
+    if (typeof handler !== 'function') {
+      this.tellOnce(`the handler of its action "${name}" is a function`);
+      return () => undefined;
+    }
+    /* Its own, so removing it leaves the same function registered later */
+    const own: Widget.ActionHandler<any> = run => handler(run);
+    actions.handlers.set(name, own);
+    this.refreshActions();
+    return () => {
+      if (actions.handlers.get(name) !== own) return;
+      actions.handlers.delete(name);
+      this.refreshActions();
+    };
+  }
+
+  refreshActions(key?: string): void {
+    if (this._silent || !this._host || !this._actions) return;
+    const rows = this._actions.refresh(key);
+    if (rows.length) this._sink?.({ op: 'actions', widget: this.path, rows });
+  }
+
+  /** A row's actions, the row kept: only where the worker's host knows them */
+  protected _keep(key: string, row: Widget.Row): { actions?: string[] } {
+    return this._host && this._actions
+      ? { actions: this._actions.put(key, row) }
+      : {};
   }
 
   /**
@@ -155,7 +252,7 @@ export class WidgetWriter
       if (!WIDGET_TONES.includes(o.tone))
         return this._refuse(`a tone is one of ${WIDGET_TONES.join(', ')}`);
     }
-    if (o.hint != null && !isHint(o.hint))
+    if (o.hint != null && !isShortText(o.hint))
       return this._refuse(
         `a hint is a text of at most ${DASHBOARD_LIMITS.hintLength} characters, or text by language, ${DASHBOARD_LIMITS.itemBytes} bytes in all`,
       );
@@ -276,12 +373,20 @@ export class WidgetWriter
     if (this._silent) return;
     if (!this._is('table', 'upsert') || !this._key(key)) return;
     const out = this._row(row);
-    if (out) this._sink?.({ op: 'upsert', widget: this.path, key, row: out });
+    if (out)
+      this._sink?.({
+        op: 'upsert',
+        widget: this.path,
+        key,
+        row: out,
+        ...this._keep(key, row),
+      });
   }
 
   remove(key: string): void {
     if (this._silent) return;
     if (!this._is('table', 'remove') || !this._key(key)) return;
+    this._actions?.rows.delete(key);
     this._sink?.({ op: 'remove', widget: this.path, key });
   }
 
@@ -299,7 +404,12 @@ export class WidgetWriter
       if (!r) return;
       out.push({ key, row: r });
     }
-    this._sink?.({ op: 'replace', widget: this.path, rows: out });
+    this._actions?.rows.clear();
+    this._sink?.({
+      op: 'replace',
+      widget: this.path,
+      rows: out.map((r, i) => ({ ...r, ...this._keep(r.key, list[i].row) })),
+    });
   }
 
   append(row: Widget.Row): void {
@@ -321,6 +431,7 @@ export class WidgetWriter
       return this._refuse(`"${this.path}" holds a value: set it`);
     if (this.metadata.data.kind === 'series')
       this._counters?.drop(this.path, series ?? undefined);
+    this._actions?.rows.clear();
     this._sink?.({
       op: 'clear',
       widget: this.path,
@@ -404,25 +515,17 @@ export class WidgetWriter
   }
 
   protected _refuse(why: string) {
-    if (this._told.has(why)) return;
-    this._told.add(why);
-    this._warn?.(`Dashboard widget "${this.path}" refused a write: ${why}`);
+    this.tellOnce(`refused a write: ${why}`);
   }
-}
 
-/** A text by language copied: changed by the app later, what was written stays */
-function copyText(text: LocalizedText): LocalizedText {
-  return typeof text === 'string' ? text : { ...text };
-}
-
-/** A hint within its bounds: each language's its length, all of them an item's */
-function isHint(v: unknown): v is LocalizedText {
-  if (typeof v === 'string') return v.length <= DASHBOARD_LIMITS.hintLength;
-  return (
-    isTextByLanguage(v) &&
-    Object.values(v).every(t => t.length <= DASHBOARD_LIMITS.hintLength) &&
-    JSON.stringify(v).length <= DASHBOARD_LIMITS.itemBytes
-  );
+  /** Told in its element's log, once for what it is of */
+  tellOnce(what: string, of = what) {
+    if (this._told.has(of)) return;
+    this._told.add(of);
+    this._warn?.(
+      `Dashboard widget "${this.path}"${what.startsWith('refused') ? '' : ':'} ${what}`,
+    );
+  }
 }
 
 /** A number, a string, a boolean or null */
@@ -454,6 +557,9 @@ export class DashboardRuntime implements DashboardBase.Context {
     protected _counters?: DashboardCounters,
     /** Whether a widget of this id is shown: a component's, if taken */
     protected _shows: (id: string) => boolean = () => true,
+    /** The dashboard itself, and the worker's actions: for its cards' */
+    protected _dashboard?: unknown,
+    protected _actions?: DashboardActions,
   ) {}
 
   configure(
@@ -462,7 +568,9 @@ export class DashboardRuntime implements DashboardBase.Context {
     warn?: DashboardWarn,
     counters?: DashboardCounters,
     shows: (id: string) => boolean = () => true,
+    actions?: DashboardActions,
   ) {
+    this._actions = actions;
     this.path = path;
     this._sink = sink;
     if (warn) this._warn = warn;
@@ -471,6 +579,11 @@ export class DashboardRuntime implements DashboardBase.Context {
     for (const [id, writer] of this._defined) {
       (writer as { dashboard: string }).dashboard = path;
       writer.configure(sink, warn, counters, !shows(id));
+      writer.configureActions(
+        writer.actions?.declared,
+        this._dashboard,
+        actions,
+      );
     }
   }
 
@@ -506,12 +619,14 @@ export class DashboardRuntime implements DashboardBase.Context {
       this._counters,
       silent,
     );
+    writer.configureActions(definition.actions, this._dashboard, this._actions);
+    const before = this._defined.get(id);
     /* Defined anew: what its earlier one counted goes with it */
-    if (this._defined.has(id))
-      this._counters?.drop(dashboardPath(this.path, id));
+    if (before) this._counters?.drop(dashboardPath(this.path, id));
     this._defined.set(id, writer);
     if (!silent)
       this._sink?.({ op: 'define', dashboard: this.path, widget: metadata });
+    if (before) writer.takeOver(before);
     return writer as unknown as H;
   }
 
@@ -519,6 +634,7 @@ export class DashboardRuntime implements DashboardBase.Context {
     const writer = this._defined.get(id);
     if (!writer) return;
     this._defined.delete(id);
+    this._actions?.delete(writer);
     if (writer.silent) return;
     this._counters?.drop(dashboardPath(this.path, id));
     this._sink?.({ op: 'undefine', dashboard: this.path, id });
