@@ -148,3 +148,45 @@ export interface HostPackageUpdate {
 export interface HostPackageUpdatesResponse {
   items: HostPackageUpdate[];
 }
+
+/*
+ * What is newest of the ranges a host looks for: asked by those ranges,
+ * not by the versions it has - each package answered with the newest
+ * version of each of its ranges, a newer one no range takes told apart.
+ */
+
+/** Where, under Console's API, the newest versions of a host's ranges are asked */
+export const HOST_PACKAGE_CHECK_PATH = 'registry/updates/check';
+
+/** What a host asks: the newest version of each range it looks for */
+export interface HostPackageCheckRequest {
+  /** `@org/name` → the ranges asked for; '*' where none is given */
+  packages: Record<string, string[]>;
+  /** What it has installed: kept, to tell it of new versions; not weighed in the answer */
+  installed?: Record<string, string[]>;
+  /** What it provides the packages as peers */
+  provides?: HostProvides;
+}
+
+/** The newest version out, newer than all told for its package */
+export interface HostPackageNewer {
+  version: string;
+  /** What the host lacks for it: npm package → range; none: no range asks for it */
+  needs?: Record<string, string>;
+}
+
+/**
+ * NOT_FOUND: not in the registry; NO_ACCESS: the host's workspace may not
+ * use it; BAD_RANGE: one of its ranges is not a semver range
+ */
+export type HostPackageCheckProblem = 'NOT_FOUND' | 'NO_ACCESS' | 'BAD_RANGE';
+
+/** Each package asked, answered: with its versions, or with its problem */
+export interface HostPackageCheckResponse {
+  /** Each package without a problem: its versions, oldest first, each once; [] when none is taken */
+  packages: Record<string, string[]>;
+  /** The packages with a newer version out than those told */
+  newer?: Record<string, HostPackageNewer>;
+  /** The packages not answered, each with why */
+  problems?: Record<string, HostPackageCheckProblem>;
+}
