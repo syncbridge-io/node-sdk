@@ -477,7 +477,7 @@ A widget holds its data, of one of four kinds whatever it looks like:
 | --- | --- | --- |
 | value | `set(value, { tone?, hint? })` | `Stat`, `Status` (`set('warning', 'Slow')`), `Gauge`, `Progress` |
 | series | `point(series, value, at?)`, `count(series, amount?)`, `clear(series?)` | `Chart`: `style` line, area, bar or stacked |
-| table | `upsert(key, row)`, `remove(key)`, `replace(rows)`, `clear()` | `Table`, `Cards` (a `template` per row, `cardWidth` s, m or l, `surface` default or dark), `Bars`, `Pie` |
+| table | `upsert(key, row)`, `remove(key)`, `replace(rows)`, `clear()` | `Table`, `Cards` (a `template` per row, `cardWidth` s, m or l, `surface` default, light or dark), `Bars`, `Pie` |
 | feed | `append(row)`, `clear()` | `Feed`: its newest rows |
 
 - A chart keeps its last 200 points per series unless told (`points`,
@@ -532,9 +532,9 @@ A widget holds its data, of one of four kinds whatever it looks like:
   A value or a row is at most 4 KB with all its languages.
   `isTextByLanguage` tells such a value from any other. Needs
   `@syncbridge/common` 2.41.0.
-- `Cards` with `surface: 'dark'` stand on a dark ground, in the light
-  theme too, as a bedside monitor's screen. Needs `@syncbridge/common`
-  2.41.0.
+- `Cards`' `surface` is their theme: `default` follows the viewer's,
+  `light` and `dark` keep theirs whatever the viewer's is - `dark` as a
+  bedside monitor's screen. Needs `@syncbridge/common` 2.41.0.
 - A write is checked where it is made: one of the wrong kind or over a
   bound is refused in the element's log, once, and never thrown.
   SyncBridge gathers the writes and sends them at most once a second.
@@ -579,6 +579,12 @@ declare readonly beds: Widget.Cards;
   rowTone: 'tone' })
 declare readonly list: Widget.Table;
 ```
+
+`cardTone` is a light on the card, telling its state; `cardColor` colors
+the card's ground. It is a tone or a color as `#rrggbb`, for every card
+(`cardColor: '#0b1f3a'`) or for each, from its row's field
+(`cardColor: 'row.ground'`). Choose one clearly dark or clearly light: on
+one between, not every tone can be read. Needs `@syncbridge/common` 2.41.0.
 
 A template node's `tone` may be a tone itself (`tone: 'muted'`). `Bars`'
 and `Pie`'s rows take a `tone` and a `hint` of their own.

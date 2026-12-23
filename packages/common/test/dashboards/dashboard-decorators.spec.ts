@@ -68,17 +68,40 @@ describe('The core widget types', () => {
     ).toEqual(['"cardWidth" is one of s, m, l']);
   });
 
-  it("should take the cards' ground, default or dark", () => {
+  describe("a card's theme and ground", () => {
     const template = { type: 'text' as const, value: 'row.name' };
-    const dark = Widget.cards({ template, surface: 'dark' });
-    expect(dark.properties).toEqual({ template, surface: 'dark' });
-    expect(
-      widgetIssues(widgetMetadataOf('c', dark), coreWidgetType(dark.type)),
-    ).toEqual([]);
-    const black = Widget.cards({ template, surface: 'black' as any });
-    expect(
-      widgetIssues(widgetMetadataOf('c', black), coreWidgetType(black.type)),
-    ).toEqual(['"surface" is one of default, dark']);
+    const issuesOf = (o: Partial<Widget.CardsOptions>) => {
+      const cards = Widget.cards({ template, ...o });
+      expect(cards.properties).toEqual({ template, ...o });
+      return widgetIssues(
+        widgetMetadataOf('c', cards),
+        coreWidgetType(cards.type),
+      );
+    };
+
+    it("should take the cards' theme, default, light or dark", () => {
+      for (const surface of ['default', 'light', 'dark'] as const)
+        expect(issuesOf({ surface })).toEqual([]);
+      expect(issuesOf({ surface: 'black' as any })).toEqual([
+        '"surface" is one of default, light, dark',
+      ]);
+    });
+
+    it("should take a card's ground as a tone, a color as #rrggbb, or a row's field, and nothing else", () => {
+      for (const cardColor of ['error', '#0b1f3a', '#0B1F3A', 'row.tone'])
+        expect(issuesOf({ cardColor })).toEqual([]);
+      for (const cardColor of ['navy', '#fff', '#0b1f3a80', 'prop.tone'])
+        expect(issuesOf({ cardColor })).toEqual([
+          '"cardColor" is one of muted, ok, info, accent, warning, error, a color as #rrggbb, or binds row.<field>',
+        ]);
+      /* A tone and a hint are bound only */
+      expect(issuesOf({ cardTone: 'info' })).toEqual([
+        '"cardTone" binds row.<field>',
+      ]);
+      expect(issuesOf({ cardHint: '#0b1f3a' })).toEqual([
+        '"cardHint" binds row.<field>',
+      ]);
+    });
   });
 
   it("should keep a widget's order and position, and refuse an order not whole or a position not flexible or fixed", () => {
