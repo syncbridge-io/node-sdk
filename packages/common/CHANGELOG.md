@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to e3ab90c56486b9c27666042d89f1dc2980347dfb -->
+<!-- rman:documented-up-to e1d718d3ba4b885c0041f3f46a2ef46b4c9f44de -->
+
+## @syncbridge/common@2.40.0 (2026-12-23)
+
+### ✨ Features
+
+- **common:** the types of a host's update check by range (d3d633d)
+
+---
 
 ## @syncbridge/common@2.39.0 (2026-12-22)
 
