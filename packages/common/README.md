@@ -22,6 +22,13 @@ module declares it in `peerDependencies`, never in `dependencies`:
 "peerDependencies": { "@syncbridge/common": "^2.0.0" }
 ```
 
+Its range starts at the newest version the module needs: where this README
+says "needs `@syncbridge/common` 2.45.0" of something you use, declare
+`^2.45.0`. A SyncBridge that provides an older one then does not run that
+version of the module, and tells that it needs a newer SyncBridge. With a
+range that is too wide it runs it, and what it does not know - a
+variable's type, say - fails there.
+
 Start a module with `npx @syncbridge/syncbuild init @vendor/name`
 ([`@syncbridge/syncbuild`](https://www.npmjs.com/package/@syncbridge/syncbuild)),
 and test it with
