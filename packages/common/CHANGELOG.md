@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to ad3d4d32b043776afb423696d7af8c10a838b6e8 -->
+<!-- rman:documented-up-to 5beffa0a48309091092f3f506c45c923abca5248 -->
+
+## @syncbridge/common@2.43.0 (2026-12-23)
+
+### ✨ Features
+
+- **common:** a number variable that takes whole numbers only (401d7fa)
+
+---
 
 ## @syncbridge/common@2.42.0 (2026-12-23)
 
