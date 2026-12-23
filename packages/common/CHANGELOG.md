@@ -1,6 +1,15 @@
 # Changelog
 
-<!-- rman:documented-up-to e1d718d3ba4b885c0041f3f46a2ef46b4c9f44de -->
+<!-- rman:documented-up-to 80a8f410ed309961688ab044ca63264cd846b4bf -->
+
+## @syncbridge/common@2.41.0 (2026-12-23)
+
+### ✨ Features
+
+- **common:** text by language in a widget's data, a dark ground for cards (b2ff290)
+- **common:** the cards' theme, light too, and a ground color of their own (460acb1)
+
+---
 
 ## @syncbridge/common@2.40.0 (2026-12-23)
 
