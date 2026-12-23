@@ -77,6 +77,19 @@ export interface HostUsage {
 /** The package versions a host tells at most: Console takes no more */
 export const MAX_USAGE_VERSIONS = 500;
 
+/** How SyncBridge is installed on a host */
+export type HostInstalledAs = 'linux-package' | 'docker' | 'other';
+
+/** The Linux a host runs on, as its os-release file tells it */
+export interface HostSystem {
+  /** Its ID: debian, ubuntu */
+  id: string;
+  /** Its VERSION_ID: 12, 24.04; none of a rolling one */
+  version?: string;
+  /** Its name in full: Debian GNU/Linux 12 (bookworm) */
+  name?: string;
+}
+
 /** What a host tells of itself: sent when it connects, and as it changes */
 export interface HostStatusMessage {
   type: 'status';
@@ -94,6 +107,15 @@ export interface HostStatusMessage {
    * older than common 2.28.
    */
   addresses?: string[];
+  /** How SyncBridge is installed there. None from an older host */
+  installedAs?: HostInstalledAs;
+  /** The Linux it runs on: none in a container, or from an older host */
+  system?: HostSystem;
+  /**
+   * The time zone set on the server, an IANA name: null when none is set.
+   * None from an older host, so what was told before still holds
+   */
+  timeZone?: string | null;
 }
 
 /** The most addresses a host tells of itself */
