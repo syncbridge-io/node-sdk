@@ -242,6 +242,8 @@ declare readonly battery: Widget.Value<number>;
   bound as `data.value` or `data.<series>` (a series' points, for
   `sparkline` and `chart`); a table or a feed for each row, as
   `row.<field>`, a feed's newest first.
+- A node's `ifValue`, bound as its `value` is, draws it only while that
+  field has a value (needs `@syncbridge/common` 2.46.0).
 - `properties`: what a widget of it is given (`string`, `number`,
   `boolean`, `object`, `array`; a string's `values`), bound as
   `prop.<name>`, and checked in each widget using it.

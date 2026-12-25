@@ -427,6 +427,10 @@ export function templateIssues(
       );
     if (node.hint != null && !bindsTo(node.hint, scopes))
       issues.push(`template ${at}: its hint "${node.hint}" binds ${binds}`);
+    if (node.ifValue != null && !bindsTo(node.ifValue, scopes))
+      issues.push(
+        `template ${at}: its ifValue "${node.ifValue}" binds ${binds}`,
+      );
     if (node.format != null && !FORMATS.includes(node.format))
       issues.push(`template ${at}: "${node.format}" is not a format`);
     if (node.children != null) {

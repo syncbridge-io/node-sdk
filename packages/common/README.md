@@ -680,6 +680,22 @@ has one, is drawn over it, so an alarm still shows:
 `{ type: 'number', value: 'row.hr', color: 'green', tone: 'row.hrTone' }`.
 Needs `@syncbridge/common` 2.38.0.
 
+A node with `ifValue` is drawn, its children with it, only while the field
+it binds has a value, so a card leaves out what a row does not have rather
+than showing an empty place:
+
+```ts
+{ type: 'stack', direction: 'row', ifValue: 'row.spo2', children: [
+  { type: 'text', value: 'row.spo2Label' },
+  { type: 'number', value: 'row.spo2', unit: '%' },
+] }
+```
+
+Undefined, `null` and `''` are no value; `0` and `false` are values. A
+`stack` or a `grid` with every child left out this way is not drawn
+either. A server too old for it draws the node always. Needs
+`@syncbridge/common` 2.46.0.
+
 `attend` draws attention to a widget, a table's row or a row's field,
 whenever the worker decides - a value changed, or did not change for
 too long:
