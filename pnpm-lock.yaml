@@ -258,7 +258,7 @@ importers:
   packages/plugin-api:
     dependencies:
       '@syncbridge/common':
-        specifier: workspace:^2.34.0
+        specifier: workspace:^2.46.0
         version: link:../common
       reflect-metadata:
         specifier: ^0.2.2
