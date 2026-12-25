@@ -1,7 +1,8 @@
-import type {
-  ElementComponentMetadataRecord,
-  VariableMetadata,
-  VariableMetadataRecord,
+import {
+  type ElementComponentMetadataRecord,
+  type VariableMetadata,
+  type VariableMetadataRecord,
+  VariableType,
 } from '@syncbridge/common';
 import semver from 'semver';
 import { credentialsOf } from '../registry/credentials.js';
@@ -28,7 +29,9 @@ export interface ComparedResult {
  * declared to carry it (profile-migration.md): a class, a slot, a setting
  * or a choice gone, a setting or a slot newly required with no default -
  * an error in a version that is not a major, told in a major. What is
- * declared is checked too: a former name still in use is an error.
+ * declared is checked too: a former name still in use is an error. A
+ * group published without its settings' definitions does not tell which are
+ * new: those required are told, in any version.
  */
 export function compareMetadata(
   previous: ElementDefinition[],
@@ -69,6 +72,7 @@ export function compareMetadata(
       now.className,
       breaking,
       errors,
+      warnings,
     );
     compareSlots(before.components, now.components, now.className, breaking);
     /* Its slots' settings, as it overrides them */
@@ -81,7 +85,8 @@ export function compareMetadata(
         `${now.className}.${slot}`,
         breaking,
         errors,
-        true,
+        warnings,
+        { overrides: true },
       );
       /* And as it overrides them for one class of its oneOf alone */
       for (const cls of new Set([
@@ -94,7 +99,8 @@ export function compareMetadata(
           `${now.className}.${slot}.${cls}`,
           breaking,
           errors,
-          true,
+          warnings,
+          { overrides: true },
         );
     }
   }
@@ -139,13 +145,31 @@ function compareSlots(
       );
 }
 
+/**
+ * Whether a published definition is a group's whose settings are not
+ * known: its class was not told to the decorator, as of one imported with
+ * `import type`, which leaves it no type either
+ */
+function hasNoKnownSettings(was: VariableMetadata): boolean {
+  return (
+    (!was.type || was.type === VariableType.Nested) &&
+    !Object.keys(was.variables || {}).length
+  );
+}
+
 function compareVariables(
   before: VariableMetadataRecord | undefined,
   now: VariableMetadataRecord | undefined,
   at: string,
   breaking: (message: string) => void,
   errors: string[],
-  overrides = false,
+  warnings: string[],
+  options: {
+    /** A slot's settings, as it overrides them */
+    overrides?: boolean;
+    /** The settings of a group whose published definition has none known */
+    unknown?: boolean;
+  } = {},
 ) {
   const taken = new Set<string>();
   for (const [name, def] of Object.entries(now || {})) {
@@ -162,20 +186,36 @@ function compareVariables(
     for (const old of Object.keys(def.formerlyValues || {}))
       if ((def.enumValues || []).map(String).includes(old))
         errors.push(`${where}: formerlyValues "${old}", a choice still`);
-    if (overrides) continue;
+    if (options.overrides) continue;
     if (
       def.required &&
       def.default === undefined &&
       !(was?.required && was.default === undefined)
-    )
-      breaking(
-        `${where}: ${was ? 'made required' : 'a setting newly required'} with no default - a worker written before has no value for it`,
-      );
+    ) {
+      if (options.unknown)
+        warnings.push(
+          `${where}: required with no default, in a group published without its settings' definitions - whether it is new is not known, and a worker written before may have no value for it`,
+        );
+      else
+        breaking(
+          `${where}: ${was ? 'made required' : 'a setting newly required'} with no default - a worker written before has no value for it`,
+        );
+    }
     if (was) compareChoices(was, def, where, breaking);
     if (was?.variables || def.variables)
-      compareVariables(was?.variables, def.variables, where, breaking, errors);
+      compareVariables(
+        was?.variables,
+        def.variables,
+        where,
+        breaking,
+        errors,
+        warnings,
+        {
+          unknown: options.unknown || (!!was && hasNoKnownSettings(was)),
+        },
+      );
   }
-  if (overrides) return;
+  if (options.overrides) return;
   for (const name of Object.keys(before || {}))
     if (!taken.has(name))
       breaking(
