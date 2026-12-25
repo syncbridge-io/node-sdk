@@ -230,6 +230,43 @@ describe('The core widget types', () => {
     ]);
   });
 
+  it('should bind what a node is drawn by: ifValue, to the scopes given', () => {
+    const template: Widget.TemplateNode = {
+      type: 'stack',
+      ifValue: 'row.label',
+      children: [
+        { type: 'number', value: 'row.hr', ifValue: 'row.hr' },
+        { type: 'text', value: 'prop.unit', ifValue: 'prop.unit' },
+      ],
+    };
+    const meta = widgetMetadataOf('beds', Widget.cards({ template }));
+    expect(widgetIssues(meta, coreWidgetType('core.card@1'))).toEqual([]);
+    /* Told to the engine as it is, children's too */
+    expect(meta.properties!.template).toEqual(template);
+
+    for (const ifValue of ['hr', 'row.', '', true, 0, 'data.value'])
+      expect(
+        templateIssues({
+          type: 'stack',
+          children: [{ type: 'text', ifValue: ifValue as any }],
+        }),
+      ).toEqual([
+        `template root.0: its ifValue "${ifValue}" binds row.<field> or prop.<name>`,
+      ]);
+    /* A plugin's type drawn once binds its data, not a row */
+    expect(
+      templateIssues({ type: 'number', ifValue: 'data.value' }, [
+        'prop',
+        'data',
+      ]),
+    ).toEqual([]);
+    expect(
+      templateIssues({ type: 'number', ifValue: 'row.hr' }, ['prop', 'data']),
+    ).toEqual([
+      'template root: its ifValue "row.hr" binds prop.<name> or data.<name>',
+    ]);
+  });
+
   it("should take its texts by language - a title, a unit, a series' label - and refuse one not text", () => {
     const issues = (id: string, d: Widget.Definition<any>) =>
       widgetIssues(widgetMetadataOf(id, d), coreWidgetType(d.type));
