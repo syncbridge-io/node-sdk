@@ -225,7 +225,7 @@ property's TypeScript type when not given. Some options:
 | Option | Meaning |
 | --- | --- |
 | `label`, `description` | How it is shown: text, or text by language - `{ en: 'Port', tr: 'Bağlantı noktası' }` - shown in the reader's language in the server's UI and the Marketplace, else in English |
-| `type` | `VariableType`: `String`, `Secret` (a password or key, kept encrypted in the profile), `Number`, `Integer` (a whole number, as a port or a count is: a fraction is refused, not rounded; needs `@syncbridge/common` 2.45.0), `BigInt`, `Boolean`, `Enum`, `Nested` |
+| `type` | `VariableType`: `String`, `Secret` (a password or key, kept encrypted in the profile), `Number`, `Integer` (a whole number, as a port or a count is: a fraction is refused, not rounded; needs `@syncbridge/common` 2.45.0, which SyncBridge provides from 1.42.0 on), `BigInt`, `Boolean`, `Enum`, `Nested` |
 | `default`, `required` | Its default value, and whether it must be given |
 | `enumValues` | The values of an enum |
 | `enumSource` | Values SyncBridge fills in from the server it runs on: `EnumSource.SerialPorts`, `EnumSource.NetworkAddresses` |
