@@ -1,6 +1,19 @@
 # Changelog
 
-<!-- rman:documented-up-to 5ce4b4e31a899c08fb39616d4f59ba5b2bbecdcf -->
+<!-- rman:documented-up-to f4af0d486cee0d356d8b947864ae4e054278ee85 -->
+
+## @syncbridge/common@2.46.0 (2026-12-25)
+
+### ✨ Features
+
+- **common:** ifValue, a template node drawn only while a field has a value (9e6ea70)
+
+### 📚 Documentation
+
+- **common:** which version of common a module asks for (6b7628a)
+- **common:** which SyncBridge has the Integer type (af5a05a)
+
+---
 
 ## @syncbridge/common@2.45.0 (2026-12-23)
 

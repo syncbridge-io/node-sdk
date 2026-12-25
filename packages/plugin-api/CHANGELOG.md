@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to f264b9f851747202557f056df536532a6698da10 -->
+<!-- rman:documented-up-to f4af0d486cee0d356d8b947864ae4e054278ee85 -->
+
+## @syncbridge/plugin-api@2.6.3 (2026-12-25)
+
+### 📚 Documentation
+
+- **plugin-api:** a template node's ifValue (871baca)
+
+---
 
 ## @syncbridge/plugin-api@2.6.1 (2026-11-28)
 
