@@ -22,6 +22,13 @@ module declares it in `peerDependencies`, never in `dependencies`:
 "peerDependencies": { "@syncbridge/common": "^2.0.0" }
 ```
 
+Its range starts at the newest version the module needs: where this README
+says "needs `@syncbridge/common` 2.45.0" of something you use, declare
+`^2.45.0`. A SyncBridge that provides an older one then does not run that
+version of the module, and tells that it needs a newer SyncBridge. With a
+range that is too wide it runs it, and what it does not know - a
+variable's type, say - fails there.
+
 Start a module with `npx @syncbridge/syncbuild init @vendor/name`
 ([`@syncbridge/syncbuild`](https://www.npmjs.com/package/@syncbridge/syncbuild)),
 and test it with
@@ -218,7 +225,7 @@ property's TypeScript type when not given. Some options:
 | Option | Meaning |
 | --- | --- |
 | `label`, `description` | How it is shown: text, or text by language - `{ en: 'Port', tr: 'Bağlantı noktası' }` - shown in the reader's language in the server's UI and the Marketplace, else in English |
-| `type` | `VariableType`: `String`, `Secret` (a password or key, kept encrypted in the profile), `Number`, `Integer` (a whole number, as a port or a count is: a fraction is refused, not rounded; needs `@syncbridge/common` 2.45.0), `BigInt`, `Boolean`, `Enum`, `Nested` |
+| `type` | `VariableType`: `String`, `Secret` (a password or key, kept encrypted in the profile), `Number`, `Integer` (a whole number, as a port or a count is: a fraction is refused, not rounded; needs `@syncbridge/common` 2.45.0, which SyncBridge provides from 1.42.0 on), `BigInt`, `Boolean`, `Enum`, `Nested` |
 | `default`, `required` | Its default value, and whether it must be given |
 | `enumValues` | The values of an enum |
 | `enumSource` | Values SyncBridge fills in from the server it runs on: `EnumSource.SerialPorts`, `EnumSource.NetworkAddresses` |
@@ -672,6 +679,22 @@ one of `Widget.Color` (`green`, `teal`, `blue`, `indigo`, `yellow`,
 has one, is drawn over it, so an alarm still shows:
 `{ type: 'number', value: 'row.hr', color: 'green', tone: 'row.hrTone' }`.
 Needs `@syncbridge/common` 2.38.0.
+
+A node with `ifValue` is drawn, its children with it, only while the field
+it binds has a value, so a card leaves out what a row does not have rather
+than showing an empty place:
+
+```ts
+{ type: 'stack', direction: 'row', ifValue: 'row.spo2', children: [
+  { type: 'text', value: 'row.spo2Label' },
+  { type: 'number', value: 'row.spo2', unit: '%' },
+] }
+```
+
+Undefined, `null` and `''` are no value; `0` and `false` are values. A
+`stack` or a `grid` with every child left out this way is not drawn
+either. A server too old for it draws the node always. Needs
+`@syncbridge/common` 2.46.0.
 
 `attend` draws attention to a widget, a table's row or a row's field,
 whenever the worker decides - a value changed, or did not change for

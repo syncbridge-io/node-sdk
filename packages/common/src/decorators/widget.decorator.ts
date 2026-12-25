@@ -361,6 +361,16 @@ export namespace Widget {
      */
     color?: Color | (string & {});
     hint?: string;
+    /**
+     * Draws the node, its children with it, only while the field bound here
+     * (`row.<field>`, `prop.<name>`; `data.<name>` in a plugin's type) has a
+     * value. Undefined, null and '' are none; 0 and false are values: it
+     * asks whether there is one, where a card action's `when` goes by true
+     * or false. A stack or a grid with every child left out so is not drawn
+     * either. Not given, or with an engine that does not know it, the node
+     * is always drawn
+     */
+    ifValue?: string;
     columns?: number;
     direction?: 'row' | 'column';
     fields?: Column[];
