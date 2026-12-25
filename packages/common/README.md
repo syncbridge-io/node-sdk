@@ -236,6 +236,23 @@ property's TypeScript type when not given. Some options:
 | `managed` | The worker may add rows to the list itself, and change the fields it names: [see below](#a-worker-changing-its-own-configuration) |
 | `index` | Its order in the UI |
 
+A group may have a switch: a `Boolean` variable beside it, named as the
+group with `_enabled` after it. The form shows it as the group's own:
+
+```ts
+@DefineVariable({ default: false })
+declare proxy_enabled: boolean;
+
+@DefineVariable({ variables: ProxyVariables })
+declare proxy?: ProxyVariables;
+```
+
+While the switch is not true, nothing in the group is checked: what is
+required may be missing, what is wrong is refused only once it is switched
+on. The values are kept, and the app may still get them, checked by
+nothing: read the switch before the group. Needs `@syncbridge/common`
+2.46.1; one before it checks the group whatever its switch says.
+
 A worker's configuration may name a value its server or its workspace
 keeps, set once in SyncBridge Console, instead of holding it:
 `${{ vars.HBYS_URL }}/api`. SyncBridge puts the value in before the app

@@ -445,7 +445,10 @@ for that one cannot be carried across with nothing declared - a class, a
 component slot, a setting or a choice gone, a setting or a slot newly
 required with no default - refuses a version that is not a major (a 0.x
 minor counts as one), and is told in a major. A former name still in use
-(`formerly`, `formerlyValues`) is refused in any version. A registry that
+(`formerly`, `formerlyValues`) is refused in any version. A group
+published without its settings' definitions - its class was imported with
+`import type` - does not tell which of them are new: those required are
+told, not refused. A registry that
 cannot be reached, or a package it does not show, is told and not
 compared. See [@syncbridge/common](../common/README.md#changing-what-a-profile-holds).
 

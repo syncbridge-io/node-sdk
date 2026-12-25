@@ -89,6 +89,62 @@ describe('A version compared with the last published one', () => {
     expect(major.warnings).toEqual(minor.errors);
   });
 
+  it("should tell, not refuse, what a group requires that was published without its settings' definitions", () => {
+    const group = (variables?: any, type: any = 'nested') => ({
+      type,
+      variables,
+    });
+    const host = { type: 'string' as any, required: true };
+    const compare = (was: any, now: any, major = false) =>
+      compareMetadata(
+        [app({ variables: was ? { proxy: was } : {} })],
+        [app({ variables: { proxy: now } })],
+        { major },
+      );
+    const told = (at: string) =>
+      `Gw.proxy.${at}: required with no default, in a group published without its settings' definitions - whether it is new is not known, and a worker written before may have no value for it`;
+    const now = group({
+      host,
+      port: { type: 'number', required: true, default: 1080 },
+      user: { type: 'string' },
+      auth: group({ name: host }),
+    });
+    /* As an `import type` leaves it: no type, no variables */
+    for (const was of [{}, group(), group({})])
+      for (const major of [false, true])
+        expect(compare(was, now, major)).toEqual({
+          errors: [],
+          warnings: [told('host'), told('auth.name')],
+        });
+
+    const refused = (at: string) =>
+      `Gw.proxy.${at}: a setting newly required with no default - a worker written before has no value for it`;
+    /* Known settings: a new one is refused, and one of a new group in it */
+    expect(compare(group({ user: { type: 'string' } }), now)).toEqual({
+      errors: [refused('host'), refused('auth.name')],
+      warnings: [],
+    });
+    /* A group itself new, and one that was a plain setting */
+    expect(compare(undefined, now).errors).toEqual([
+      refused('host'),
+      refused('auth.name'),
+    ]);
+    expect(compare({ type: 'string' }, now).errors).toEqual([
+      refused('host'),
+      refused('auth.name'),
+    ]);
+    /* What is wrong with the version itself is refused still */
+    expect(
+      compare(
+        {},
+        group({
+          host: { type: 'string', formerly: ['address'] },
+          address: { type: 'string' },
+        }),
+      ).errors,
+    ).toEqual(['Gw.proxy.host: formerly "address", a setting still']);
+  });
+
   it('should refuse a former name still in use, in any version', () => {
     const now = [
       app({

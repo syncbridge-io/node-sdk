@@ -26,7 +26,11 @@ import {
   VariableType,
 } from '../models/index.js';
 import { getModelsDocument } from '../models-document.js';
-import { secretDecryptor, secretEncryptor } from './encrypt-helpers.js';
+import {
+  SECRET_PREFIX,
+  secretDecryptor,
+  secretEncryptor,
+} from './encrypt-helpers.js';
 import { materializeMetadataSilent } from './materialize-metadata.js';
 import { parseSlotKey } from './slot-entries.js';
 import { hasValueRef } from './value-refs.js';
@@ -364,7 +368,55 @@ function _decodeVariables<T extends Profile | ProfileComponent>(
   );
 }
 
-/** The values the variables define, decoded or encoded */
+/**
+ * Whether a group is switched off: a Boolean variable `<name>_enabled`
+ * beside it whose value, else its default, is not true. A switch that is a
+ * reference, or no boolean at all, is not off.
+ */
+function _isSwitchedOff(
+  defs: VariableMetadataRecord,
+  name: string,
+  values: any,
+): boolean {
+  const key = `${name}_enabled`;
+  const def = Object.hasOwn(defs, key) ? defs[key] : undefined;
+  if (def?.type !== VariableType.Boolean || def.isArray) return false;
+  const value = (def.ignored ? undefined : values?.[key]) ?? def.default;
+  if (value == null) return true;
+  try {
+    return isBoolean(value, { coerce: true }) === false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * A value of a switched-off group that its type does not take: as written,
+ * so that saving a profile loses nothing of what its user typed. A secret
+ * is neither handed on sealed nor stored in clear: left out, and told
+ */
+function _uncheckedValue(
+  stackExecutor: StackExecutor,
+  codec: 'decode' | 'encode',
+  isSecret: boolean,
+  value: any,
+): any {
+  if (!isSecret || value == null) return value;
+  const sealed = (v: any) =>
+    typeof v === 'string' && v.startsWith(SECRET_PREFIX);
+  if (codec === 'encode' && [value].flat().every(sealed)) return value;
+  stackExecutor.issues.push({
+    message: 'A secret of a switched-off group cannot be read and is left out',
+    severity: 'warning',
+    location: stackExecutor.stack.join('/'),
+  } as StackExecutor.Issue);
+  return undefined;
+}
+
+/**
+ * The values the variables define, decoded or encoded. Those of a group
+ * switched off are coded where they can be and checked by no rule
+ */
 function _codecValues(
   stackExecutor: StackExecutor,
   codec: 'decode' | 'encode',
@@ -373,7 +425,12 @@ function _codecValues(
   options?: CodecOptions,
 ): Record<string, any> {
   const values: Record<string, any> = {};
-  const process = (defs: VariableMetadataRecord, target: any, oldVals: any) => {
+  const process = (
+    defs: VariableMetadataRecord,
+    target: any,
+    oldVals: any,
+    inSwitchedOff: boolean,
+  ) => {
     for (const [k, defVariable] of Object.entries(defs)) {
       stackExecutor.execute(k, () => {
         if (defVariable == null) return;
@@ -397,7 +454,13 @@ function _codecValues(
           target[k] = null;
           return;
         }
-        const value = defVariable.ignored ? defVariable.default : given;
+        const isGroup = defVariable.type === VariableType.Nested;
+        const unchecked =
+          inSwitchedOff || (isGroup && _isSwitchedOff(defs, k, oldVals));
+        let value = defVariable.ignored ? defVariable.default : given;
+        /* Its rows that are none, as the list would be refused for them */
+        if (unchecked && isGroup && Array.isArray(value))
+          value = value.filter(row => row && typeof row === 'object');
         switch (defVariable.type) {
           case VariableType.String: {
             switch (defVariable.format) {
@@ -475,7 +538,7 @@ function _codecValues(
               valueFn = validator(old => {
                 if (!old) return;
                 const v = {};
-                process(defVariable.variables!, v, old);
+                process(defVariable.variables!, v, old, unchecked);
                 return v;
               });
             }
@@ -485,7 +548,7 @@ function _codecValues(
         /* Validation rules for each data value. They run after the type
          * codec, on the value it produces, so they are piped after valueFn
          * rather than replacing it */
-        if (codec === 'decode') {
+        if (codec === 'decode' && !unchecked) {
           const fns: Validator[] = [];
           if (defVariable.type === VariableType.String) {
             if (defVariable.pattern) fns.push(vg.matches(defVariable.pattern));
@@ -500,7 +563,7 @@ function _codecValues(
         if (defVariable.isArray) {
           valueFn = vg.isArray(valueFn);
           /* Validation rules for each array  */
-          if (codec === 'decode') {
+          if (codec === 'decode' && !unchecked) {
             const fns: Validator[] = [];
             if (defVariable.minOccurs != null)
               fns.push(vg.lengthMin(defVariable.minOccurs));
@@ -521,17 +584,31 @@ function _codecValues(
         }
         /* A required value that is missing is told as such, not as a value
          * of the wrong type */
-        if (defVariable.required && !hasDefault && codec === 'decode')
+        const required = defVariable.required && !unchecked;
+        if (required && !hasDefault && codec === 'decode')
           valueFn = vg.required(valueFn);
-        if (!defVariable.required && !hasDefault) {
+        if (!required && !hasDefault) {
           valueFn = defVariable.nullable
             ? vg.nullable(valueFn)
             : vg.optional(valueFn);
         }
-        target[k] = valueFn(value, { coerce: true });
+        if (!unchecked) {
+          target[k] = valueFn(value, { coerce: true });
+          return;
+        }
+        try {
+          target[k] = valueFn(value, { coerce: true });
+        } catch {
+          target[k] = _uncheckedValue(
+            stackExecutor,
+            codec,
+            defVariable.type === VariableType.Secret,
+            value,
+          );
+        }
       });
     }
   };
-  process(variables, values, oldValues);
+  process(variables, values, oldValues, false);
   return values;
 }
