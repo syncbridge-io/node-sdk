@@ -4,6 +4,13 @@ import { NODE_ENV, noOp } from '../constants.js';
 import { ServiceStatus } from '../models/index.js';
 import { SbError } from './sb-error.js';
 
+/** The statuses of one that does not run, or is about not to */
+const NOT_RUNNING = new Set<ServiceStatus>([
+  ServiceStatus.stopping,
+  ServiceStatus.stopped,
+  ServiceStatus.invalid,
+]);
+
 /**
  *
  */
@@ -81,11 +88,12 @@ export abstract class Runnable<
   }
 
   /**
-   *
+   * Starts it. One already running is left as it is, whatever status it
+   * tells as it runs: `unhealthy`, or `starting` as it connects again.
    */
   async start(abortSignal?: AbortSignal): Promise<void> {
     if (this._context.waitTimer) await this._context.waitTimer;
-    if (this.status === ServiceStatus.started) return;
+    if (this.status === ServiceStatus.started || this._context.running) return;
     this.setStatus(ServiceStatus.starting);
     const abortController = (this._startAbortController =
       new AbortController());
@@ -118,6 +126,7 @@ export abstract class Runnable<
                 if (promiseSettled) return;
                 if (this._context.status === ServiceStatus.starting)
                   this.setStatus(ServiceStatus.started);
+                this._context.running = !NOT_RUNNING.has(this._context.status);
                 resolve();
               })
               .catch(e => {
@@ -278,6 +287,7 @@ export abstract class Runnable<
     if (this._context.status !== status) {
       this._context.status = status;
       this._context.statusMessage = statusMessage || '';
+      if (NOT_RUNNING.has(status)) this._context.running = false;
       if (status === ServiceStatus.started)
         this._context.startTime = new Date();
       this.onStatusChange();
@@ -306,6 +316,11 @@ export namespace Runnable {
     initialized: boolean;
     status: ServiceStatus;
     statusMessage: string;
+    /**
+     * Its start is done and it was not stopped since. The status does not
+     * tell it: one may be `unhealthy` before its start or after its stop
+     */
+    running?: boolean;
     waitTimer?: Promise<void>;
     startTime?: Date;
     startMaxWaitMs: number;

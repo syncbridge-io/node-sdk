@@ -432,7 +432,8 @@ always call `super`:
 `status` is a `ServiceStatus`: `stopped`, `starting`, `started`,
 `unhealthy`, `stopping`. Report trouble with
 `this.setStatus(ServiceStatus.unhealthy, message)`. An app's status
-follows its components'.
+follows its components'. `start()` leaves one already running as it is, also
+while it is `unhealthy`; `stop()` it first to start it anew.
 
 ## Glance and activity
 
