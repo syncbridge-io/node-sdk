@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 80a8f410ed309961688ab044ca63264cd846b4bf -->
+<!-- rman:documented-up-to fdd10fea360c54f9ac0b631cc81d5c7cf37980e3 -->
+
+## @syncbridge/syncbuild@2.24.1 (2026-12-26)
+
+### 🐛 Bug Fixes
+
+- **syncbuild:** tell, not refuse, what a group published without its settings requires (9f59eb2)
+
+---
 
 ## @syncbridge/syncbuild@2.23.0 (2026-12-23)
 

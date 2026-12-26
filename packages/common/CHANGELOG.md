@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to f4af0d486cee0d356d8b947864ae4e054278ee85 -->
+<!-- rman:documented-up-to fdd10fea360c54f9ac0b631cc81d5c7cf37980e3 -->
+
+## @syncbridge/common@2.46.1 (2026-12-26)
+
+### 🐛 Bug Fixes
+
+- **common:** check nothing in a group that is switched off (83ff310)
+
+---
 
 ## @syncbridge/common@2.46.0 (2026-12-25)
 
