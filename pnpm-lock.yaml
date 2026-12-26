@@ -311,7 +311,7 @@ importers:
         specifier: ^2.3.4
         version: 2.3.4
       '@syncbridge/common':
-        specifier: workspace:^2.42.0
+        specifier: workspace:^2.46.1
         version: link:../common
       '@syncbridge/pnpm-config':
         specifier: workspace:^1.0.1
