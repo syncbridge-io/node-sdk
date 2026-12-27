@@ -7,6 +7,7 @@ export * from './classes/console-logger.js';
 export * from './classes/dashboard-base.js';
 export * from './classes/frame-stream.js';
 export * from './classes/log-channel-writer.js';
+export * from './classes/network-request.js';
 export * from './classes/runnable.js';
 export * from './classes/sb-error.js';
 export * from './classes/stack-executor.js';

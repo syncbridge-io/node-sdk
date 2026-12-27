@@ -15,6 +15,10 @@ import {
 } from './classes/config-rows.js';
 import { DASHBOARD_CONTEXT } from './classes/dashboard-base.js';
 import { LogChannelWriter } from './classes/log-channel-writer.js';
+import {
+  NETWORK_CONTEXT,
+  type NetworkContext,
+} from './classes/network-request.js';
 import { SbError, SbValidationError } from './classes/sb-error.js';
 import { StackExecutor } from './classes/stack-executor.js';
 import {
@@ -34,7 +38,11 @@ import {
 } from './dashboard/widget-writer.js';
 import type { LogChannel } from './decorators/log-channel.decorator.js';
 import type { DashboardContainer } from './decorators/widget.decorator.js';
-import type { ILogger, PacketCapture } from './interfaces/index.js';
+import type {
+  ILogger,
+  NetworkRequester,
+  PacketCapture,
+} from './interfaces/index.js';
 import {
   AppMetadata,
   type DashboardMetadataRecord,
@@ -85,6 +93,11 @@ export namespace AppFactory {
      * not supported
      */
     changeConfig?: ConfigChanger;
+    /**
+     * Asks an admin for the network the elements need, for their
+     * `requestNetwork`; without it, that resolves at once
+     */
+    requestNetwork?: NetworkRequester;
   }
 
   interface ConfigureAppContext {
@@ -309,7 +322,7 @@ export namespace AppFactory {
       '',
       ctx.options?.logSink,
     );
-    _configureRows(ctx.app, '', r1.metadata.variables, ctx.options);
+    _configureHostParts(ctx.app, '', r1.metadata.variables, ctx.options);
     _configureDashboards(
       ctx.app,
       r1.metadata.dashboards,
@@ -518,7 +531,7 @@ export namespace AppFactory {
                 newChildProfile.settings?.logs?.level;
             }
 
-            _configureRows(
+            _configureHostParts(
               componentInstance,
               componentPath,
               newChildMetadata.variables,
@@ -743,10 +756,11 @@ export namespace AppFactory {
   }
 
   /**
-   * Gives an element what it changes its own lists with: its settings
-   * as they are now, and the host's part, kept where an update gives none
+   * Gives an element what it changes its own lists with - its settings
+   * as they are now, and the host's part, kept where an update gives none -
+   * and what it asks for its network with
    */
-  function _configureRows(
+  function _configureHostParts(
     element: AppBase | ComponentBase,
     path: string,
     variables: VariableMetadataRecord | undefined,
@@ -759,12 +773,21 @@ export namespace AppFactory {
       change: options?.changeConfig ?? before?.change,
       decode: decodeValues,
     };
-    /* Not enumerable: an element told in a log does not tell it */
-    Object.defineProperty(element, CONFIG_ROWS_CONTEXT, {
-      value: context,
-      configurable: true,
-      writable: true,
-    });
+    const networkBefore: NetworkContext | undefined = element[NETWORK_CONTEXT];
+    const network: NetworkContext = {
+      path,
+      request: options?.requestNetwork ?? networkBefore?.request,
+    };
+    /* Not enumerable: an element told in a log does not tell them */
+    for (const [key, value] of [
+      [CONFIG_ROWS_CONTEXT, context],
+      [NETWORK_CONTEXT, network],
+    ] as const)
+      Object.defineProperty(element, key, {
+        value,
+        configurable: true,
+        writable: true,
+      });
   }
 
   /**

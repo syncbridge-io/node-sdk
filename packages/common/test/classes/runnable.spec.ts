@@ -1,5 +1,5 @@
 import { expect } from 'expect';
-import { Runnable, ServiceStatus } from '../../src/index.js';
+import { ComponentBase, Runnable, ServiceStatus } from '../../src/index.js';
 
 describe('Runnable', () => {
   class TestRunnable extends Runnable {
@@ -322,6 +322,127 @@ describe('Runnable', () => {
     await runnable.start();
     const promise = runnable.stop();
     await expect(promise).rejects.toThrow('Stop timeout');
+  });
+
+  describe('start() of one already running', () => {
+    class Telling extends TestRunnable {
+      calls: string[] = [];
+      told: string[] = [];
+      constructor() {
+        super();
+        this.on('status-change', status => this.told.push(status));
+      }
+      protected async _start() {
+        this.calls.push('start');
+        if (this.calls.filter(x => x === 'start').length > 1 && this.refuses)
+          throw new Error('Already started');
+      }
+      protected async _stop() {
+        this.calls.push('stop');
+      }
+      refuses = false;
+      tell(status: ServiceStatus, message?: string) {
+        this.setStatus(status, message);
+      }
+    }
+
+    for (const status of [ServiceStatus.unhealthy, ServiceStatus.starting])
+      it(`should leave it as it is when it tells ${status}`, async () => {
+        const r = new Telling();
+        r.refuses = true;
+        await r.start();
+        r.tell(status, 'Connection lost');
+        r.told = [];
+        await r.start();
+        expect(r.calls).toEqual(['start']);
+        expect(r.told).toEqual([]);
+        expect(r.status).toBe(status);
+        expect(r.statusMessage).toBe('Connection lost');
+      });
+
+    it('should leave it when it is unhealthy once a first start is done', async () => {
+      class Slow extends Telling {
+        protected async _start() {
+          await super._start();
+          await sleep(20);
+          this.tell(ServiceStatus.unhealthy, 'Not connected');
+        }
+      }
+      const r = new Slow();
+      await Promise.all([r.start(), r.start()]);
+      expect(r.calls).toEqual(['start']);
+      expect(r.status).toBe(ServiceStatus.unhealthy);
+    });
+
+    it('should start one unhealthy before its start', async () => {
+      const r = new Telling();
+      r.tell(ServiceStatus.unhealthy, 'No address');
+      await r.start();
+      expect(r.calls).toEqual(['start']);
+      expect(r.status).toBe(ServiceStatus.started);
+    });
+
+    it('should start one unhealthy after its stop', async () => {
+      const r = new Telling();
+      await r.start();
+      await r.stop();
+      r.tell(ServiceStatus.unhealthy, 'A late error');
+      await r.start();
+      expect(r.calls).toEqual(['start', 'stop', 'start']);
+      expect(r.status).toBe(ServiceStatus.started);
+    });
+
+    it('should stop and start again one that was unhealthy', async () => {
+      const r = new Telling();
+      await r.start();
+      r.tell(ServiceStatus.unhealthy);
+      await r.stop();
+      expect(r.status).toBe(ServiceStatus.stopped);
+      await r.start();
+      expect(r.calls).toEqual(['start', 'stop', 'start']);
+      expect(r.status).toBe(ServiceStatus.started);
+    });
+
+    it('should start again one whose start failed', async () => {
+      const r = new Telling();
+      r.on('error', () => {});
+      let fails = true;
+      const start = (r as any)._start;
+      (r as any)._start = async () => {
+        await start.call(r);
+        r.tell(ServiceStatus.unhealthy);
+        if (fails) throw new Error('No connection');
+      };
+      await expect(r.start()).rejects.toThrow('No connection');
+      expect(r.status).toBe(ServiceStatus.stopped);
+      fails = false;
+      await r.start();
+      expect(r.calls).toEqual(['start', 'stop', 'start']);
+    });
+
+    it('should leave the components of an app that one of them makes unhealthy', async () => {
+      const calls: string[] = [];
+      class Part extends ComponentBase {
+        protected async _start() {
+          calls.push('start');
+        }
+        lose() {
+          this.setStatus(ServiceStatus.unhealthy, 'Connection lost');
+        }
+      }
+      class Whole extends ComponentBase {}
+      const part = new Part({ name: 'part', values: {} } as any);
+      const whole = new Whole({ name: 'whole', values: {} } as any);
+      (whole as any).components.part = part;
+      await whole.start();
+      part.lose();
+      expect(whole.status).toBe(ServiceStatus.unhealthy);
+      await whole.start();
+      expect(calls).toEqual(['start']);
+      expect(whole.status).toBe(ServiceStatus.unhealthy);
+      await whole.stop();
+      expect(whole.status).toBe(ServiceStatus.stopped);
+    });
   });
 
   describe('_restart', () => {

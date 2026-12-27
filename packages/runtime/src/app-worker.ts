@@ -14,6 +14,7 @@ import {
   type DashboardSink,
   type ILogger,
   type LogChannel,
+  type NetworkRequester,
   type PacketCapture,
   type Profile,
   SbError,
@@ -159,6 +160,7 @@ export class AppWorker extends EventEmitter<AppWorker.Events> {
         logSink: this.options.logSink,
         packetCapture: this.options.packetCapture,
         changeConfig: this.options.changeConfig,
+        requestNetwork: this.options.requestNetwork,
         dashboardSink: this._dashboardSink,
         dashboardCounters: this._counters,
         dashboardActions: this._actions,
@@ -170,6 +172,7 @@ export class AppWorker extends EventEmitter<AppWorker.Events> {
       logSink: this.options.logSink,
       packetCapture: this.options.packetCapture,
       changeConfig: this.options.changeConfig,
+      requestNetwork: this.options.requestNetwork,
       dashboardSink: this._dashboardSink,
       dashboardCounters: this._counters,
       dashboardActions: this._actions,
@@ -358,6 +361,14 @@ export namespace AppWorker {
      * are refused as not supported
      */
     changeConfig?: ConfigChanger;
+    /**
+     * Asks an admin for the network the app and its components need, for
+     * their `requestNetwork`. It calls `onWaiting` when an admin has to answer,
+     * resolves once all is allowed and may be used, and rejects with the
+     * code `NETWORK_REFUSED` and the refused `targets`. Without it, theirs
+     * resolves at once
+     */
+    requestNetwork?: NetworkRequester;
   }
 
   export interface Events {

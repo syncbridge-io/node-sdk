@@ -1,6 +1,6 @@
 import type { LogChannel } from '../decorators/log-channel.decorator.js';
 import { type Widget, WIDGET_TONES } from '../decorators/widget.decorator.js';
-import type { ILogger } from '../interfaces/index.js';
+import type { ILogger, NetworkRequest } from '../interfaces/index.js';
 import { ServiceStatus } from '../models/index.js';
 import type { ComponentBase } from './component-base.js';
 import { attachComponent } from './component-links.js';
@@ -11,6 +11,8 @@ import {
   updateConfigRow,
   type UpdateConfigRowResult,
 } from './config-rows.js';
+import { runOf } from './element-run.js';
+import { NETWORK_CONTEXT, requestNetwork } from './network-request.js';
 import { Runnable } from './runnable.js';
 
 export abstract class BaseElement<
@@ -141,6 +143,33 @@ export abstract class BaseElement<
     values: object,
   ): Promise<UpdateConfigRowResult> {
     return updateConfigRow(this[CONFIG_ROWS_CONTEXT], name, key, values);
+  }
+
+  /**
+   * Asks for the network the element is about to use: where it connects to,
+   * the ports it listens on. Ask in `_start()` before opening them, with the
+   * values it has then, or later, as it learns of others.
+   *
+   * It resolves once all of it is allowed: at once where the worker's network
+   * rules cover it, or SyncBridge holds no network. Else an admin is asked,
+   * and it waits, however long: this element alone is `unhealthy`, telling
+   * so, and goes on by itself once allowed.
+   *
+   * Refused, it throws. Left uncaught in `_start()`, the element stays
+   * `unhealthy` until its settings change or its worker is restarted; the
+   * rest of the worker runs. `_stop()` may come while it waits: what
+   * `_start()` opens after it is not there yet.
+   *
+   * @param request - What it needs, and why
+   * @throws SbError of a `NetworkRequestError` code
+   */
+  async requestNetwork(request: NetworkRequest): Promise<void> {
+    return requestNetwork(
+      this[NETWORK_CONTEXT],
+      runOf(this),
+      this.logger,
+      request,
+    );
   }
 
   protected _setLine(

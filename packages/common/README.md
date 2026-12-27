@@ -432,7 +432,8 @@ always call `super`:
 `status` is a `ServiceStatus`: `stopped`, `starting`, `started`,
 `unhealthy`, `stopping`. Report trouble with
 `this.setStatus(ServiceStatus.unhealthy, message)`. An app's status
-follows its components'.
+follows its components'. `start()` leaves one already running as it is, also
+while it is `unhealthy`; `stop()` it first to start it anew.
 
 ## Glance and activity
 
@@ -882,6 +883,62 @@ the ones they became; the names are deprecated.
 
 A subclass has its base's permissions. `spm verify` runs a module under
 the permission model and tells you what it failed to declare.
+
+### Network
+
+SyncBridge may hold a worker to network rules: the addresses it connects to,
+the ports it listens on. What no rule covers waits for an admin. A component
+asks for what it needs before it opens it:
+
+```ts
+protected async _start(abortSignal: AbortSignal) {
+  await super._start(abortSignal);
+  const { host, port } = this.values;
+  await this.requestNetwork({
+    connect: { host, port },
+    reason: { en: 'The laboratory database', tr: 'Laboratuvar veritabanı' },
+  });
+  this._client = connect(port, host);
+}
+
+protected async _stop() {
+  this._client?.destroy(); // none yet when stopped while it waited
+  await super._stop();
+}
+```
+
+- `connect: { host, port }` and `listen: { port }`, one or a list each, are
+  asked for together. `protocol` is `tcp` unless given as `udp`; a port may be
+  a range, `'5000-5010'`.
+- Port 0, any free one, is not asked for: which one is not known yet. Who
+  connects to it is still refused where rules are held, and an admin asked.
+- Do not ask for a port of the worker's own on `127.0.0.1`: it needs no rule,
+  and an admin would be asked for nothing.
+- It resolves once all is allowed: at once where a rule covers it, and where
+  no rules are held - a test, a SyncBridge that holds no network.
+- While it waits, however long, this component alone is `unhealthy`, telling
+  what it waits for. The app has started meanwhile, so call a component only
+  while it is `started`. Allowed, it goes on by itself.
+- `_stop()` may come while it waits: what `_start()` opens after it is not
+  there yet. `_restart()` ends the wait and asks with the new values.
+- Refused, it throws `NETWORK_REFUSED`, the error's `targets` telling which.
+  Leave it uncaught in `_start()`: this component stays `unhealthy` until its
+  settings change or the worker restarts, and the others run.
+- After a wait, any other error of `_start()` leaves the component `unhealthy`
+  too. The app has started by then, and is not stopped for it. `_stop()` runs
+  only as it is restarted or stopped: close what `_start()` opened before it
+  failed.
+- Let `NETWORK_REQUEST_ENDED` (it stopped, or was restarted, as it waited)
+  through as well.
+- `NETWORK_REQUEST_INVALID` is a request written wrong: no host, no such
+  address or port, or one made before the start. Uncaught in `_start()`, it
+  leaves this component alone `unhealthy`, as a refusal does.
+
+A component that does not ask works as before: its connection is refused
+(`ECONNREFUSED`, for a UDP send `EPERM`), and the refusal is what the admin is
+asked about, without a reason.
+
+Needs `@syncbridge/common` 2.47.0: ask for it in the module's peer range.
 
 ## Times with their offset
 

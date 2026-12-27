@@ -175,6 +175,23 @@ conn.send(result);
   `{ start?, end }` for any other envelope
 - `conn.send`, `conn.receive({ timeout })`, `conn.request`, `conn.close`
 
+What a component asks for with `requestNetwork` is allowed at once. To see it
+wait, or be refused, hold it before the app starts and answer as an admin:
+
+```ts
+const network = env.holdNetwork();
+const app = await env.create(MyApp, { components });
+await app.start(); // not env.start: that waits for the app to be started
+expect(network.waiting[0].targets[0].port).toBe('1433');
+
+network.allow('database'); // or refuse; without a path, all that waits
+await env.waitFor(app, 'started');
+```
+
+An answer holds for the same address and port asked for later, until
+`env.reset()`. `network.requests` is everything asked for. Needs
+`@syncbridge/common` 2.47.0.
+
 ## Serial ports
 
 The machine gets virtual serial ports, `/dev/ttyVSB0` to `/dev/ttyVSB9`

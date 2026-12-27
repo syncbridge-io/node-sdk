@@ -1,7 +1,16 @@
 import { clearTimeout } from 'node:timers';
 import { AsyncEventEmitter } from 'node-events-async';
 import { NODE_ENV, noOp } from '../constants.js';
+import { NetworkRequestError } from '../interfaces/network-request.interface.js';
 import { ServiceStatus } from '../models/index.js';
+import {
+  beginRun,
+  type ElementRun,
+  endRun,
+  isRefusal,
+  leaveUnhealthy,
+  NOT_RUNNING,
+} from './element-run.js';
 import { SbError } from './sb-error.js';
 
 /**
@@ -81,11 +90,16 @@ export abstract class Runnable<
   }
 
   /**
+   * Starts it. One already running is left as it is, whatever status it
+   * tells as it runs: `unhealthy`, or `starting` as it connects again.
    *
+   * It resolves once `_start()` is done, or as that begins to wait for an
+   * admin's permission (`requestNetwork`): the element is `unhealthy` until
+   * then, and goes on by itself.
    */
   async start(abortSignal?: AbortSignal): Promise<void> {
     if (this._context.waitTimer) await this._context.waitTimer;
-    if (this.status === ServiceStatus.started) return;
+    if (this.status === ServiceStatus.started || this._context.running) return;
     this.setStatus(ServiceStatus.starting);
     const abortController = (this._startAbortController =
       new AbortController());
@@ -94,42 +108,14 @@ export abstract class Runnable<
       .then(async () => {
         await this.init();
         try {
-          let promiseSettled = false;
-          await new Promise<void>((resolve, reject) => {
-            let startWaitTimer: NodeJS.Timeout | undefined;
-            if (this._context.startMaxWaitMs) {
-              startWaitTimer = setTimeout(() => {
-                const err = new SbError('Start timeout', {
-                  code: 'START_TIMEOUT',
-                });
-                abortController.abort(err);
-                reject(err);
-              }, this._context.startMaxWaitMs).unref();
-            }
-            const onStopping = () => {
-              clearTimeout(startWaitTimer);
-              abortController.abort();
-              reject();
-            };
-            this.once('stopping', onStopping);
-            Promise.resolve()
-              .then(async () => {
-                await this._start(abortController.signal);
-                if (promiseSettled) return;
-                if (this._context.status === ServiceStatus.starting)
-                  this.setStatus(ServiceStatus.started);
-                resolve();
-              })
-              .catch(e => {
-                reject(e);
-              })
-              .finally(() => {
-                this.removeListener('stopping', onStopping);
-                clearTimeout(startWaitTimer);
-              });
-          }).finally(() => (promiseSettled = true));
+          await beginRun(this, abortController, {
+            maxWaitMs: this._context.startMaxWaitMs,
+            completes: true,
+            rejectsOnEnd: true,
+          });
         } catch (e: any) {
           if (this.status === ServiceStatus.stopping) return;
+          if (isRefusal(e)) return leaveUnhealthy(this, e);
           const err = e instanceof SbError ? e : new SbError(e);
           err.code = err.code || 'START_FAILED';
           this.onError(err);
@@ -157,8 +143,11 @@ export abstract class Runnable<
     if (this.status === ServiceStatus.stopped) return;
     this.setStatus(ServiceStatus.stopping);
     this.emit('stopping');
+    endRun(this);
     this._startAbortController?.abort();
     if (this._context.waitTimer) await this._context.waitTimer;
+    /* By another stop() meanwhile */
+    if (this._context.status === ServiceStatus.stopped) return;
     this._context.waitTimer = Promise.resolve()
       .then(async () => {
         try {
@@ -206,7 +195,9 @@ export abstract class Runnable<
   /**
    * Stops and starts it again in place - its values changed - without a
    * stop's and a start's statuses told: a stop() meanwhile aborts the start,
-   * as it does a start(). One not running is left as it is.
+   * as it does a start(). One not running is left as it is. As with
+   * start(), it is not waited for while it waits for a permission; one that
+   * waited for its former values asks anew.
    */
   protected async _restart(): Promise<void> {
     if (
@@ -214,12 +205,32 @@ export abstract class Runnable<
       this.status !== ServiceStatus.unhealthy
     )
       return;
+    const { run, startFailed } = this._context;
+    /* One not started yet, waiting or failed, is started by this */
+    const starts = !!startFailed || !!(run?.pending && run.held);
+    if (!run?.pending || run.held) endRun(this);
+    /* Until it is: its _stop() may fail, and it be restarted again */
+    this._context.startFailed = starts;
     const abortController = (this._startAbortController =
       new AbortController());
     try {
       await this._stop();
       if (abortController.signal.aborted) return;
-      await this._start(abortController.signal);
+      if (starts) this.setStatus(ServiceStatus.starting);
+      await beginRun(this, abortController, {
+        maxWaitMs: starts ? this._context.startMaxWaitMs : undefined,
+        completes: starts,
+        rejectsOnEnd: false,
+      });
+    } catch (e: any) {
+      if (e?.code === NetworkRequestError.Ended) return;
+      if (!starts && !isRefusal(e)) throw e;
+      /* Not when stopped, or restarted again, meanwhile */
+      if (
+        this._startAbortController === abortController &&
+        !NOT_RUNNING.has(this._context.status)
+      )
+        leaveUnhealthy(this, e);
     } finally {
       if (this._startAbortController === abortController)
         this._startAbortController = undefined;
@@ -278,6 +289,7 @@ export abstract class Runnable<
     if (this._context.status !== status) {
       this._context.status = status;
       this._context.statusMessage = statusMessage || '';
+      if (NOT_RUNNING.has(status)) this._context.running = false;
       if (status === ServiceStatus.started)
         this._context.startTime = new Date();
       this.onStatusChange();
@@ -306,6 +318,15 @@ export namespace Runnable {
     initialized: boolean;
     status: ServiceStatus;
     statusMessage: string;
+    /**
+     * Its start is done and it was not stopped since. The status does not
+     * tell it: one may be `unhealthy` before its start or after its stop
+     */
+    running?: boolean;
+    /** Its run, from its start until its stop */
+    run?: ElementRun;
+    /** Its start failed, and it was left unhealthy: a restart starts it */
+    startFailed?: boolean;
     waitTimer?: Promise<void>;
     startTime?: Date;
     startMaxWaitMs: number;
