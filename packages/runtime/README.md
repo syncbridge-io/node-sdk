@@ -92,6 +92,27 @@ for `updateProfile`: the module may be waiting for the answer as it takes in
 an update. Without the option, both are refused with
 `CONFIG_CHANGE_NOT_SUPPORTED`.
 
+Given `requestNetwork`, `AppWorker` lets the app and its components ask for
+the network they need (`requestNetwork` in `@syncbridge/common`). It is handed
+`{ path, targets, reason }`, each target
+`{ direction, protocol, address, port }`, and `{ signal, onWaiting }`:
+
+- It calls `onWaiting` with those not allowed yet when an admin has to answer:
+  the element is then `unhealthy`, and its start is not waited for. It may
+  call it again as some are allowed.
+- It resolves once all is allowed and may be used, as the element connects at
+  once, and rejects with the code `NETWORK_REFUSED` and the refused `targets`,
+  or with `NETWORK_REQUEST_INVALID` and a message for a target it cannot take.
+- `signal` aborts when the element waits no more: it stopped, or asks anew.
+- Any other error is logged, and the element goes on.
+- Until `onWaiting` is called, the element's start has its usual time, and its
+  app stops when that is over. A host that cannot answer soon calls it too.
+- It must not wait for `updateProfile`: an element restarted by an update may
+  be waiting for the answer.
+
+Without the option, theirs resolves at once. An app built on
+`@syncbridge/common` older than 2.47 asks for nothing.
+
 To tell which timer was left open, `AppWorker` arms `trackTimeoutSources()`
 when it is given its first profile with a logger at `debug` or `trace`:
 `endWorker` then logs, at debug level, each ref'd timer's delay, whether it
