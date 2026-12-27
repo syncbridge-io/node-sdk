@@ -38,6 +38,7 @@ import {
   type MockOptions,
 } from './mock.js';
 import { VirtualNetwork } from './network.js';
+import { TestNetworkRequests } from './network-requests.js';
 import { buildProfile, type ProfileOptions } from './profile-builder.js';
 import { installSerialHooks, VIRTUAL_SERIAL_PORTS } from './serial.js';
 
@@ -117,6 +118,8 @@ export class TestEnv {
   protected _releases: (() => void)[] = [];
   protected readonly _echo: boolean;
   protected readonly _network?: VirtualNetwork;
+  /** Who answers the apps' network requests, once a test holds them */
+  protected _networkRequests?: TestNetworkRequests;
   protected _closers: (() => Promise<void>)[] = [];
   /** Virtual serial ports with a device (env.serialPort) */
   protected readonly _serialPorts = new Set<string>();
@@ -161,6 +164,8 @@ export class TestEnv {
       dashboardCounters: dashboards.counters,
       dashboardActions: dashboards.actions,
       changeConfig: async request => this._changeConfig(app, request),
+      requestNetwork: async (request, how) =>
+        this._networkRequests?._request(request, how),
     };
     const app: T = await this._inNetwork(() =>
       AppFactory.createApp<T>(profile, appOptions),
@@ -411,6 +416,15 @@ export class TestEnv {
   }
 
   /**
+   * From now on, and until reset, what the apps ask for with
+   * `requestNetwork` waits for the test's answer, as it does for an admin's.
+   * Without it, all is allowed at once.
+   */
+  holdNetwork(): TestNetworkRequests {
+    return (this._networkRequests ??= new TestNetworkRequests());
+  }
+
+  /**
    * Stands in for the device on virtual serial port `portPath`, one of
    * VIRTUAL_SERIAL_PORTS (`/dev/ttyVSB0`...): a component that opens it gets
    * a port whose other end is the returned peer, one connection per open.
@@ -586,6 +600,7 @@ export class TestEnv {
     await Promise.all(closers.map(close => close().catch(() => undefined)));
     const apps = this._apps.splice(0);
     await Promise.all(apps.map(p => p.stop().catch(() => undefined)));
+    this._networkRequests = undefined;
     for (const mock of this._mocks) mock.clear();
   }
 
