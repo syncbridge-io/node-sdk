@@ -192,6 +192,36 @@ describe('AppWorker', () => {
     expect(worker.app!.packetCapture).toBeUndefined();
   });
 
+  it("should hand the elements' network requests to its host, by their paths", async () => {
+    const asked: any[] = [];
+    const given = new AppWorker({
+      dataDirectory: '',
+      requestNetwork: async request => {
+        asked.push(request);
+      },
+    });
+    const listen = { port: 2575 };
+    const targets = [
+      { direction: 'in', protocol: 'tcp', address: 'any', port: '2575' },
+    ];
+    try {
+      await given.updateProfile(profile(), logger);
+      await given.start();
+      await new Promise(r => setTimeout(r, 50));
+      const app = given.app as PwApp;
+      await app.requestNetwork({ listen });
+      /* Its profile changed: still so */
+      await given.updateProfile(profile({ level: 2 }), logger);
+      await app.part.requestNetwork({ listen, reason: 'Results' });
+      expect(asked).toEqual([
+        { path: '', targets },
+        { path: app.part.path, targets, reason: 'Results' },
+      ]);
+    } finally {
+      await given.stop();
+    }
+  });
+
   it("should tell a component's lines: at once, then at most once a second", async () => {
     const told: ElementLinesInfo[] = [];
     worker.on('lines-change', info => told.push(info));

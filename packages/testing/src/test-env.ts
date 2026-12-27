@@ -38,6 +38,7 @@ import {
   type MockOptions,
 } from './mock.js';
 import { VirtualNetwork } from './network.js';
+import { TestNetworkRequests } from './network-requests.js';
 import { buildProfile, type ProfileOptions } from './profile-builder.js';
 import { installSerialHooks, VIRTUAL_SERIAL_PORTS } from './serial.js';
 
@@ -117,7 +118,11 @@ export class TestEnv {
   protected _releases: (() => void)[] = [];
   protected readonly _echo: boolean;
   protected readonly _network?: VirtualNetwork;
+  /** Who answers the apps' network requests, once a test holds them */
+  protected _networkRequests?: TestNetworkRequests;
   protected _closers: (() => Promise<void>)[] = [];
+  /** What env.serve stands in for, not listening yet */
+  protected readonly _listening = new Set<Promise<void>>();
   /** Virtual serial ports with a device (env.serialPort) */
   protected readonly _serialPorts = new Set<string>();
 
@@ -161,6 +166,8 @@ export class TestEnv {
       dashboardCounters: dashboards.counters,
       dashboardActions: dashboards.actions,
       changeConfig: async request => this._changeConfig(app, request),
+      requestNetwork: async (request, how) =>
+        this._networkRequests?._request(request, how),
     };
     const app: T = await this._inNetwork(() =>
       AppFactory.createApp<T>(profile, appOptions),
@@ -173,8 +180,12 @@ export class TestEnv {
     if (this._network)
       for (const method of ['init', 'start', 'stop'] as const) {
         const original = app[method].bind(app);
-        (app as any)[method] = (...args: any[]) =>
-          this._inNetwork(() => (original as any)(...args));
+        (app as any)[method] = async (...args: any[]) => {
+          /* What it connects to is there as it starts */
+          if (method !== 'stop' && this._listening.size)
+            await Promise.all(this._listening);
+          return this._inNetwork(() => (original as any)(...args));
+        };
       }
     this._apps.push(app);
     this._saved.set(app, profile);
@@ -236,6 +247,7 @@ export class TestEnv {
       const current: Profile | undefined = app[AppFactory.PROFILE_KEY];
       if (current?.id) profile.id = current.id;
     }
+    await Promise.all(this._listening);
     const before = this._saved.get(app)!;
     this._saved.set(app, profile);
     await this._apply(app, () => profile).catch(e => {
@@ -402,12 +414,28 @@ export class TestEnv {
       }),
     );
     peer._ready = listening;
+    this._listening.add(listening);
+    void listening.then(() => this._listening.delete(listening));
     this._closers.push(async () => {
       this._network!.unmap(options.port);
+      /* Takes no more first: one made as the others close would be waited
+       * for, and never closed */
+      const closed = new Promise<void>(resolve =>
+        server.close(() => resolve()),
+      );
       await peer.closeAll();
-      await new Promise<void>(resolve => server.close(() => resolve()));
+      await closed;
     });
     return peer;
+  }
+
+  /**
+   * From now on, and until reset, what the apps ask for with
+   * `requestNetwork` waits for the test's answer, as it does for an admin's.
+   * Without it, all is allowed at once.
+   */
+  holdNetwork(): TestNetworkRequests {
+    return (this._networkRequests ??= new TestNetworkRequests());
   }
 
   /**
@@ -586,6 +614,7 @@ export class TestEnv {
     await Promise.all(closers.map(close => close().catch(() => undefined)));
     const apps = this._apps.splice(0);
     await Promise.all(apps.map(p => p.stop().catch(() => undefined)));
+    this._networkRequests = undefined;
     for (const mock of this._mocks) mock.clear();
   }
 
