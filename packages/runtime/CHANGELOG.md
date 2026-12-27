@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to ad3d4d32b043776afb423696d7af8c10a838b6e8 -->
+<!-- rman:documented-up-to d04e230e00ca4fb00c57d13669140d175cf8b9fc -->
+
+## @syncbridge/runtime@2.17.0 (2026-12-27)
+
+### ✨ Features
+
+- **runtime:** pass the host's requestNetwork to the application (9c5e261)
+
+---
 
 ## @syncbridge/runtime@2.16.0 (2026-12-23)
 

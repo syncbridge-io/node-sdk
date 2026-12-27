@@ -1,6 +1,18 @@
 # Changelog
 
-<!-- rman:documented-up-to ad3d4d32b043776afb423696d7af8c10a838b6e8 -->
+<!-- rman:documented-up-to d04e230e00ca4fb00c57d13669140d175cf8b9fc -->
+
+## @syncbridge/testing@2.11.0 (2026-12-27)
+
+### ✨ Features
+
+- **testing:** hold, allow or refuse network requests in a test (4b65446)
+
+### 🐛 Bug Fixes
+
+- **testing:** close what env.serve stands in for without hanging, and have it ready as an app starts (a438c2e)
+
+---
 
 ## @syncbridge/testing@2.10.0 (2026-12-23)
 

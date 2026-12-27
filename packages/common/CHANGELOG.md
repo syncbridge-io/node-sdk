@@ -1,6 +1,18 @@
 # Changelog
 
-<!-- rman:documented-up-to fdd10fea360c54f9ac0b631cc81d5c7cf37980e3 -->
+<!-- rman:documented-up-to d04e230e00ca4fb00c57d13669140d175cf8b9fc -->
+
+## @syncbridge/common@2.47.0 (2026-12-27)
+
+### ✨ Features
+
+- **common:** let a component ask for a network permission and wait for the answer (31a0639)
+
+### 🐛 Bug Fixes
+
+- **common:** leave a running element as it is when started again (158eeea)
+
+---
 
 ## @syncbridge/common@2.46.1 (2026-12-26)
 
