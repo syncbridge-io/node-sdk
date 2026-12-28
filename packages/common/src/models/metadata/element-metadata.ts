@@ -10,7 +10,10 @@ import { VariableMetadataRecord } from './variable-metadata.js';
 /**
  *
  */
-@ComplexType()
+@ComplexType({
+  description:
+    'What an app and a component have in common: how a class of an extension package presents itself, which settings it takes and which components it can hold.',
+})
 export class ElementMetadata {
   constructor(init?: Partial<ElementMetadata>) {
     if (init) Object.assign(this, init);
@@ -19,14 +22,15 @@ export class ElementMetadata {
   abstract?: boolean;
 
   @ApiField({
-    description: 'URI of the element',
+    description:
+      "Address of the class, made of its package's name and its class name.",
     examples: ['@syncbridge/net:TcpClient', '@syncbridge/serial:SerialClient'],
   })
   declare uri: string;
 
   @ApiField({
     label: 'Class Name',
-    description: 'Computer friendly class name',
+    description: "Name of the class in its package's code.",
     required: true,
   })
   declare className: string;
@@ -34,14 +38,14 @@ export class ElementMetadata {
   @ApiField({
     label: 'Formerly',
     description:
-      "The class names it had in its package's earlier versions: a profile naming one is read as naming it. Its own, not its base's",
+      'Names the class had in earlier versions of its package. A profile that uses one of them is read as if it used the current name. Names of the class it extends are not listed.',
     type: ArrayType('string'),
   })
   declare formerly?: string[];
 
   @ApiField({
     label: 'Version',
-    description: 'Version of the class',
+    description: 'Version of the package the class comes from.',
     examples: ['0.2.1', '2.1.5', '1.18.1-alpha.1'],
     required: true,
   })
@@ -50,7 +54,7 @@ export class ElementMetadata {
   @ApiField({
     label: 'Name',
     description:
-      "Human friendly name: text, or text by language ({ en: '...', tr: '...' }) - shown in the reader's language; spm takes the package's locales/ into it",
+      "Name shown to users, in their own language when there is one. Either one text, or an object with a text per language such as { en: '...', tr: '...' }.",
     required: true,
     type: 'any',
   })
@@ -59,14 +63,14 @@ export class ElementMetadata {
   @ApiField({
     label: 'Icon',
     description:
-      "The class's icon, an image URL; spm makes it a data: URL from docs/<ClassName>/icon.svg or icon.png. An SVG painted in currentColor alone is drawn in the page's colour (isTintedIcon)",
+      'Icon of the class as an image URL, usually a data: URL. An SVG drawn only in currentColor takes the color of the page. Missing when the package brings no icon.',
   })
   declare iconUrl?: string;
 
   @ApiField({
     label: 'Description',
     description:
-      "Long description: text, or text by language ({ en: '...', tr: '...' })",
+      "Longer explanation of what the class does. Either one text, or an object with a text per language such as { en: '...', tr: '...' }.",
     type: 'any',
   })
   declare description?: LocalizedText;
@@ -74,13 +78,13 @@ export class ElementMetadata {
   @ApiField({
     label: 'README',
     description:
-      'Its README among the package\'s documents: "docs/<ClassName>/README.md", told by spm; read from the registry, not in what is installed',
+      "Path of the class's README among its package's documents, such as docs/TcpClient/README.md. It is read from the package registry and is not part of an installed package.",
   })
   declare readme?: string;
 
   @ApiField({
     label: 'Variables',
-    description: 'User defined variables',
+    description: 'Settings a user can give a value to, by their names.',
   })
   declare variables?: VariableMetadataRecord;
 
@@ -89,27 +93,29 @@ export class ElementMetadata {
       (await import('./element-component-metadata.js'))
         .ElementComponentMetadataRecord,
     label: 'Components',
-    description: 'Components',
+    description:
+      'Places for components inside this one, by their names. Each tells which components fit in it.',
   })
   declare components?: ElementComponentMetadataRecord;
 
   @ApiField({
     label: 'Log channels',
-    description: 'Log channels the element writes to, besides its console',
+    description:
+      "Log channels the class writes to besides the worker's main log, by their names.",
   })
   declare logChannels?: LogChannelMetadataRecord;
 
   @ApiField({
     label: 'Dashboards',
     description:
-      "The element's dashboards, each a tab: their sections and widgets",
+      'Dashboards of the class, by their names. Each is shown as a tab of its own.',
   })
   declare dashboards?: DashboardMetadataRecord;
 
   @ApiField({
     label: 'Summary',
     description:
-      "What it is for, in a sentence: the Marketplace's card and search. One in the package's docs language, or one per language ({ en: '...', tr: '...' }); spm keeps it by language",
+      "What the class is for in one sentence, used on Marketplace cards and in search. Either one text, or an object with a text per language such as { en: '...', tr: '...' }.",
     type: 'any',
   })
   declare summary?: ModuleSummary;
@@ -117,14 +123,14 @@ export class ElementMetadata {
   @ApiField({
     label: 'Screenshots',
     description:
-      'How it looks: images among its documents (docs/<ClassName>/...), shown on its page in the Marketplace - not installed. 8 at most',
+      "Images shown on the class's Marketplace page, as paths among its package's documents. At most 8, and not part of an installed package.",
     type: ArrayType('string'),
   })
   declare screenshots?: string[];
 
   @ApiField({
     label: 'Tags',
-    description: 'Tags of the component. Tags are used to group components',
+    description: 'Words the class is found and grouped by.',
     type: ArrayType('string'),
   })
   declare tags: string[];
@@ -132,7 +138,7 @@ export class ElementMetadata {
   @ApiField({
     label: 'Permissions',
     description:
-      "What of the server it reaches beyond its worker's own directory: its worker is given it. A subclass has its base's too",
+      "What the class needs on the server beyond its worker's own directory. A worker that uses it is given these, along with those of the classes it extends.",
     type: ArrayType(WorkerPermission),
   })
   declare permissions?: WorkerPermission[];

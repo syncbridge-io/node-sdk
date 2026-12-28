@@ -6,7 +6,10 @@ import { ApiField, ComplexType, IntegerType } from '@opra/common';
  * has. A limit holds a worker over it back, never ends it - but for
  * memoryMax, the last resort.
  */
-@ComplexType()
+@ComplexType({
+  description:
+    'Limits on what a worker may use of its machine. A limit that is left out does not apply. A worker that goes over a limit is slowed down or refused more, and only memoryMax ends it.',
+})
 export class ProfileResourceOptions {
   constructor(init?: Partial<ProfileResourceOptions>) {
     if (init) Object.assign(this, init);
@@ -16,7 +19,7 @@ export class ProfileResourceOptions {
     type: new IntegerType({ minValue: -19, maxValue: 19 }),
     label: 'Nice',
     description:
-      'Its nice value, as Linux has it: 0 normal, 19 the lowest priority, -19 the highest. Never above SyncBridge itself, which runs at -20; other systems are given its nearest of their own',
+      'CPU priority of the worker as a Linux nice value, from -19 (highest) to 19 (lowest). 0 is normal. Other systems use their closest priority. SyncBridge itself always comes first.',
   })
   nice?: number;
 
@@ -24,7 +27,7 @@ export class ProfileResourceOptions {
     type: new IntegerType({ minValue: 1 }),
     label: 'CPU quota',
     description:
-      "The most CPU it may use, as systemd's CPUQuota: in percent of one core, 100 a whole core, 150 one and a half. Over it, it runs slower",
+      'Most CPU time the worker may use, in percent of one core. 100 is one full core and 150 is one and a half. The worker runs slower when it reaches it.',
   })
   cpuQuota?: number;
 
@@ -32,7 +35,7 @@ export class ProfileResourceOptions {
     type: new IntegerType({ minValue: 1 }),
     label: 'Memory high',
     description:
-      "The memory, in bytes, over which it is slowed down and its memory taken back, as systemd's MemoryHigh: it is never ended for it",
+      'Memory use, in bytes, above which the worker is slowed down and pushed to free memory. It is not ended for going over it.',
   })
   memoryHigh?: number;
 
@@ -40,7 +43,7 @@ export class ProfileResourceOptions {
     type: new IntegerType({ minValue: 1 }),
     label: 'Memory warning',
     description:
-      'Its memory, in bytes, over which its users are told: nothing else is done',
+      'Memory use, in bytes, above which users are warned. Nothing else happens.',
   })
   memoryWarning?: number;
 
@@ -48,7 +51,7 @@ export class ProfileResourceOptions {
     type: new IntegerType({ minValue: 1 }),
     label: 'Hard memory limit',
     description:
-      "The memory, in bytes, at which it is ended, as systemd's MemoryMax: the last resort, off unless set",
+      'Memory use, in bytes, at which the worker is ended. Meant as a last resort.',
   })
   memoryMax?: number;
 
@@ -56,7 +59,7 @@ export class ProfileResourceOptions {
     type: new IntegerType({ minValue: 1, maxValue: 10000 }),
     label: 'Disk priority',
     description:
-      "Its share of the disk while the disk is busy, as systemd's IOWeight: 100 normal, 1 the lowest, 10000 the highest. Honoured only where the disk's scheduler weighs it (BFQ); elsewhere kept and not applied",
+      'Share of the disk the worker gets while the disk is busy, from 1 (lowest) to 10000 (highest). 100 is normal. It only has an effect where the disk scheduler supports weights, such as BFQ on Linux.',
   })
   ioWeight?: number;
 
@@ -64,7 +67,7 @@ export class ProfileResourceOptions {
     type: new IntegerType({ minValue: 32 }),
     label: 'Process limit',
     description:
-      "The most processes and threads it may have, as systemd's TasksMax. Over it, a new one is refused; the running ones go on. At least 32: a Node worker runs 10-30 threads",
+      'Most processes and threads the worker may have. New ones are refused above it, and those already running go on. It is at least 32, as a worker needs 10 to 30 threads to run.',
   })
   tasksMax?: number;
 }

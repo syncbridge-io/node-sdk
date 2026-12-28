@@ -1,7 +1,10 @@
 import { ApiField, ComplexType } from '@opra/common';
 import { ElementMetadata } from './element-metadata.js';
 
-@ComplexType()
+@ComplexType({
+  description:
+    'An app that a worker can run, as its package defines it: its name, its settings and the components it needs.',
+})
 export class AppMetadata extends ElementMetadata {
   constructor(init?: Partial<AppMetadata>) {
     super(init);
@@ -9,7 +12,8 @@ export class AppMetadata extends ElementMetadata {
 
   @ApiField({
     label: 'Class Type',
-    description: 'Determines the type of the class',
+    description:
+      'Always app. It tells an app apart from a component or a plugin.',
     fixed: 'app',
   })
   declare classType: 'app';
