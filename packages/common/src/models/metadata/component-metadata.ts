@@ -4,7 +4,10 @@ import { ElementMetadata } from './element-metadata.js';
 /**
  *
  */
-@ComplexType()
+@ComplexType({
+  description:
+    'A component that can be placed in an app or in another component, as its package defines it.',
+})
 export class ComponentMetadata extends ElementMetadata {
   constructor(init?: Partial<ComponentMetadata>) {
     super(init);
@@ -12,14 +15,16 @@ export class ComponentMetadata extends ElementMetadata {
 
   @ApiField({
     label: 'Class Type',
-    description: 'Determines the type of the class',
+    description:
+      'Always component. It tells a component apart from an app or a plugin.',
     fixed: 'component',
   })
   declare classType: 'component';
 
   @ApiField({
     label: 'Interfaces',
-    description: 'List of component URIs which this component implemented',
+    description:
+      'URIs of the components this one can stand in for. It fits wherever one of them is asked for.',
     type: ArrayType('string'),
   })
   declare interfaces: string[];

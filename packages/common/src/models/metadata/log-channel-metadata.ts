@@ -35,7 +35,11 @@ export class LogChannelMetadata {
   @ApiField({ label: 'Title', description: 'Human friendly name' })
   declare title?: string;
 
-  @ApiField({ label: 'Description' })
+  @ApiField({
+    label: 'Description',
+    description:
+      'Explains what the channel records, shown to users next to its title.',
+  })
   declare description?: string;
 
   @ApiField({ description: "How the channel's records are shown" })
