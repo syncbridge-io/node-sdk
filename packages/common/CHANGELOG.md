@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to d04e230e00ca4fb00c57d13669140d175cf8b9fc -->
+<!-- rman:documented-up-to 9df3db67a1d86b164114b506bd813bbd7435ca4f -->
+
+## @syncbridge/common@2.47.1 (2026-12-28)
+
+### 🐛 Bug Fixes
+
+- **common:** describe every model and field in the API document (afa2cbf)
+
+---
 
 ## @syncbridge/common@2.47.0 (2026-12-27)
 
