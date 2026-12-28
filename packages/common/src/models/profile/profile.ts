@@ -18,7 +18,10 @@ export class ProfilePackageVersions {
   [packageName: string]: string;
 }
 
-@ComplexType()
+@ComplexType({
+  description:
+    'How a worker is run: whether it starts by itself, what it logs, and how much of the machine it may use.',
+})
 export class ProfileSettings {
   constructor(init?: Partial<ProfileSettings>) {
     if (init) Object.assign(this, init);
@@ -26,20 +29,22 @@ export class ProfileSettings {
 
   @ApiField({
     label: 'Auto Start',
-    description: 'Determines if the app will be auto started or not',
+    description:
+      'Whether the worker starts by itself when SyncBridge starts. Missing means it does not.',
   })
   autostart?: boolean;
 
   @ApiField({
     label: 'Logs',
-    description: 'Log settings of the app',
+    description:
+      "Log settings of the worker. Missing means the server's settings are used.",
   })
   logs?: ProfileLogOptions;
 
   @ApiField({
     label: 'Resources',
     description:
-      "What the worker may use of its machine's CPU and memory: each one left out not limited",
+      'Limits on the CPU, memory, disk and processes the worker may use. Missing means there are no limits.',
   })
   resources?: ProfileResourceOptions;
 }
@@ -47,7 +52,10 @@ export class ProfileSettings {
 /**
  * Profile
  */
-@ComplexType()
+@ComplexType({
+  description:
+    'The configuration of a worker: the app it runs, the values of its settings and the components it is built from.',
+})
 export class Profile {
   constructor(init?: Partial<Profile>) {
     if (init) Object.assign(this, init);
@@ -55,21 +63,23 @@ export class Profile {
 
   @ApiField({
     label: 'Identity',
-    description: 'Uniquely identifies the profile',
+    description:
+      'Unique id of the profile, which is also the id of its worker. It never changes.',
     required: true,
   })
   declare id: string;
 
   @ApiField({
     label: 'Display Name',
-    description: 'Human friendly name of the profile to be displayed in the UI',
+    description: 'Name of the worker shown to users.',
     required: true,
   })
   declare displayName: string;
 
   @ApiField({
     label: 'App URI',
-    description: 'URI of the app',
+    description:
+      'URI of the app the worker runs, such as @syncbridge/builtins:IOBridge.',
     required: true,
   })
   declare appUri: string;
@@ -77,58 +87,61 @@ export class Profile {
   @ApiField({
     label: 'App Version',
     description:
-      'Determines which installed version will be used. This value accepts semver format. https://semver.npmjs.com/',
+      'Version range of the app, in semver format (https://semver.npmjs.com/). The worker runs the newest installed version in this range. Missing means the newest one installed.',
   })
   declare appVersion?: string;
 
   @ApiField({
     label: 'Package versions',
     description:
-      "The versions of its components' packages it takes, a semver range by package name: one not named, the newest installed. A package its app depends on stays within the app's range too; its app's own package goes with the app. https://semver.npmjs.com/",
+      "Version ranges of the packages the components come from, by package name. A package that is not listed uses its newest installed version. Packages the app depends on also stay within the app's own range, and the app's own package is set by appVersion instead.",
   })
   declare packageVersions?: ProfilePackageVersions;
 
   @ApiField({
     label: 'Written with',
     description:
-      "The version of its app its values were last written with: the engine's to set, on every save - what a migration starts from",
+      'Version of the app the values were last saved with. SyncBridge sets it on every save, and uses it to carry the values over to a newer version.',
   })
   declare writtenWith?: string;
 
   @ApiField({
     label: 'Group',
-    description: 'Group of the profile. Profiles are grouped by this value',
+    description:
+      'Name of the group the worker is listed under. Missing means it belongs to no group.',
   })
   declare group?: string;
 
   @ApiField({
     label: 'Description',
-    description: 'Long description',
+    description: 'Notes about the worker for the people who use it.',
   })
   declare description?: string;
 
   @ApiField({
     label: 'Icon',
-    description: 'Icon url',
+    description:
+      "URL of an image shown as the worker's icon. Missing means the app's own icon is shown.",
   })
   declare iconUrl?: string;
 
   @ApiField({
     label: 'Values',
-    description: 'Values of user defined variables',
+    description: "Values of the app's settings, by setting name.",
     type: 'object',
   })
   declare values?: Record<string, any>;
 
   @ApiField({
     label: 'Components',
-    description: 'Components of the app',
+    description:
+      'Components the app is built from, by the name of the place each one is in.',
   })
   declare components?: ProfileComponentRecord;
 
   @ApiField({
     label: 'Settings',
-    description: 'Settings of the app',
+    description: 'How the worker is run: autostart, logs and resource limits.',
   })
   declare settings?: ProfileSettings;
 }

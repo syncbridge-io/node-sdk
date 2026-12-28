@@ -100,10 +100,20 @@ export class WidgetMetadata {
   })
   declare type: string;
 
-  @ApiField({ label: 'Title', type: 'any' })
+  @ApiField({
+    label: 'Title',
+    type: 'any',
+    description:
+      "Heading of the widget. Either one text, or an object with a text per language such as { en: '...', tr: '...' }.",
+  })
   declare title?: LocalizedText;
 
-  @ApiField({ label: 'Description', type: 'any' })
+  @ApiField({
+    label: 'Description',
+    type: 'any',
+    description:
+      "Explains what the widget shows. Either one text, or an object with a text per language such as { en: '...', tr: '...' }.",
+  })
   declare description?: LocalizedText;
 
   @ApiField({ description: "The section it goes into: one of its dashboard's" })
@@ -146,10 +156,20 @@ export class DashboardSectionMetadata {
   })
   declare id: string;
 
-  @ApiField({ label: 'Title', type: 'any' })
+  @ApiField({
+    label: 'Title',
+    type: 'any',
+    description:
+      "Heading of the section. Either one text, or an object with a text per language such as { en: '...', tr: '...' }.",
+  })
   declare title?: LocalizedText;
 
-  @ApiField({ label: 'Description', type: 'any' })
+  @ApiField({
+    label: 'Description',
+    type: 'any',
+    description:
+      "Explains what the section shows. Either one text, or an object with a text per language such as { en: '...', tr: '...' }.",
+  })
   declare description?: LocalizedText;
 
   @ApiField({
@@ -214,19 +234,37 @@ export class DashboardMetadata {
   @ApiField({ description: 'The property the dashboard is assigned to' })
   declare propertyKey?: string;
 
-  @ApiField({ label: 'Title', type: 'any' })
+  @ApiField({
+    label: 'Title',
+    type: 'any',
+    description:
+      "Name of the dashboard's tab. Either one text, or an object with a text per language such as { en: '...', tr: '...' }.",
+  })
   declare title?: LocalizedText;
 
-  @ApiField({ label: 'Description', type: 'any' })
+  @ApiField({
+    label: 'Description',
+    type: 'any',
+    description:
+      "Explains what the dashboard shows. Either one text, or an object with a text per language such as { en: '...', tr: '...' }.",
+  })
   declare description?: LocalizedText;
 
   @ApiField({ description: "Its place among its element's dashboards" })
   declare order?: number;
 
-  @ApiField({ type: ArrayType(DashboardSectionMetadata) })
+  @ApiField({
+    type: ArrayType(DashboardSectionMetadata),
+    description:
+      'Sections the widgets are grouped in, in the order they are shown.',
+  })
   declare sections?: DashboardSectionMetadata[];
 
-  @ApiField({ type: ArrayType(WidgetMetadata) })
+  @ApiField({
+    type: ArrayType(WidgetMetadata),
+    description:
+      'Widgets of the dashboard. Each names the section it belongs to.',
+  })
   declare widgets?: WidgetMetadata[];
 
   @ApiField({
