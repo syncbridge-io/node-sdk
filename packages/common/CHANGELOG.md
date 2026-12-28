@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 9df3db67a1d86b164114b506bd813bbd7435ca4f -->
+<!-- rman:documented-up-to ac2dff7e9759828708382c961001f58fccd62624 -->
+
+## @syncbridge/common@2.48.0 (2026-12-28)
+
+### ✨ Features
+
+- **common:** tell the models' descriptions in Turkish (d61b2eb)
+
+---
 
 ## @syncbridge/common@2.47.1 (2026-12-28)
 
