@@ -975,6 +975,23 @@ t.toZone('Europe/Berlin').text; // '2026-12-04T11:00:00+01:00'
 It is in `@syncbridge/common/web` too, and needs `@syncbridge/common`
 2.34.0 or later.
 
+## Descriptions in other languages
+
+The models carry their descriptions in English. `@syncbridge/common/i18n` has
+them in Turkish too, for an API document that has the models in it:
+
+```ts
+import { MODEL_TRANSLATIONS } from '@syncbridge/common/i18n';
+
+await ApiDocumentFactory.createDocument({
+  types: [...],
+  translations: { en: {}, tr: { types: { ...MODEL_TRANSLATIONS.tr } } },
+});
+```
+
+They are by model name, each with its `description` and its `fields`, or an
+enum's `values`.
+
 ## Examples
 
 The modules SyncBridge ships are open source:

@@ -45,6 +45,10 @@
       "types": "./web.d.ts",
       "default": "./web.js"
     },
+    "./i18n": {
+      "types": "./i18n.d.ts",
+      "default": "./i18n.js"
+    },
     "./package.json": "./package.json"
   },
   "engines": {
