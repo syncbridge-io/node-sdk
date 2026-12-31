@@ -114,7 +114,8 @@ export abstract class Runnable<
             rejectsOnEnd: true,
           });
         } catch (e: any) {
-          if (this.status === ServiceStatus.stopping) return;
+          /* Its own state: a class may tell another status, its process's */
+          if (this._context.status === ServiceStatus.stopping) return;
           if (isRefusal(e)) return leaveUnhealthy(this, e);
           const err = e instanceof SbError ? e : new SbError(e);
           err.code = err.code || 'START_FAILED';

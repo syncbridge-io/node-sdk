@@ -276,6 +276,88 @@ describe('Runnable', () => {
     expect(calls.stop).toEqual(1);
   });
 
+  describe('stop() of one that tells a status of its own', () => {
+    /* As a host does of the process it runs: its status, while it lives */
+    class Host extends TestRunnable {
+      told?: ServiceStatus;
+      stops = 0;
+      errors: unknown[] = [];
+
+      constructor() {
+        super();
+        this.on('error', e => this.errors.push(e));
+      }
+
+      get status(): ServiceStatus {
+        return this.told ?? this._context.status;
+      }
+
+      tell(status: ServiceStatus) {
+        this.told = status;
+        this.onStatusChange();
+      }
+
+      protected async _start() {
+        this.tell(ServiceStatus.started);
+        await sleep(20);
+      }
+
+      protected async _stop() {
+        this.stops++;
+        this.told = undefined;
+      }
+
+      /* Its process started again after it ended, with no start() */
+      startAgain() {
+        return this._start();
+      }
+    }
+
+    it('should stop it as it tells started, its start not done', async () => {
+      const host = new Host();
+      let stopping: Promise<void> | undefined;
+      let asked = false;
+      host.on('status-change', status => {
+        /* Once: stop() tells its status too, still the host's own */
+        if (status !== ServiceStatus.started || asked) return;
+        asked = true;
+        stopping = host.stop();
+      });
+      const starting = host.start();
+      const [started] = await Promise.allSettled([starting]);
+      const [stopped] = await Promise.allSettled([stopping]);
+      expect(stopping).toBeDefined();
+      expect(started).toEqual({ status: 'fulfilled', value: undefined });
+      expect(stopped).toEqual({ status: 'fulfilled', value: undefined });
+      expect(host.errors).toEqual([]);
+      expect(host.stops).toBe(1);
+      expect(host.status).toBe(ServiceStatus.stopped);
+    });
+
+    it('should stop one that runs without a start()', async () => {
+      const host = new Host();
+      await host.startAgain();
+      await host.stop();
+      expect(host.stops).toBe(1);
+      expect(host.status).toBe(ServiceStatus.stopped);
+    });
+
+    it('should say why in the error of a start a stop ended', async () => {
+      const host = new Host();
+      /* Another status set as it stops: its start tells its end */
+      host.once('stopping', () =>
+        (host as any).setStatus(ServiceStatus.invalid),
+      );
+      const starting = host.start();
+      await sleep(5);
+      const [, started] = await Promise.allSettled([host.stop(), starting]);
+      expect(started).toMatchObject({
+        status: 'rejected',
+        reason: { code: 'START_FAILED', message: 'Stopped while starting' },
+      });
+    });
+  });
+
   it('should return quickly if already in target state', async () => {
     let calls = 0;
     const Test2Runnable = class extends TestRunnable {

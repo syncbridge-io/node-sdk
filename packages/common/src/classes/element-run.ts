@@ -234,7 +234,7 @@ export function beginRun(
     run.onEnd = () => {
       if (!run.held && !options.rejectsOnEnd) return;
       start.abort();
-      fail();
+      fail(new SbError('Stopped while starting'));
     };
     arm();
     Promise.resolve()
