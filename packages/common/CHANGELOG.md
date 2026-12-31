@@ -1,6 +1,15 @@
 # Changelog
 
-<!-- rman:documented-up-to ac2dff7e9759828708382c961001f58fccd62624 -->
+<!-- rman:documented-up-to c39431fec31dabeb5e37c443f90aabeccc8d4a3a -->
+
+## @syncbridge/common@2.48.1 (2026-12-31)
+
+### 🐛 Bug Fixes
+
+- **common:** stop an element that tells started before its start is done (40e86ff)
+- **common:** run overlapping stop() and start() calls one after the other (c5ddadd)
+
+---
 
 ## @syncbridge/common@2.48.0 (2026-12-28)
 
