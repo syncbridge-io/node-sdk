@@ -358,6 +358,56 @@ describe('Runnable', () => {
     });
   });
 
+  describe('stop() and start() asked for while it starts', () => {
+    class Slow extends TestRunnable {
+      calls: string[] = [];
+
+      protected async _start() {
+        this.calls.push('start');
+        await sleep(20);
+      }
+
+      protected async _stop() {
+        this.calls.push('stop');
+        await sleep(10);
+        this.calls.push('stopped');
+      }
+    }
+
+    async function starting() {
+      const r = new Slow();
+      r.startNoWait();
+      await sleep(5);
+      return r;
+    }
+
+    it('should stop once for two stops', async () => {
+      const r = await starting();
+      await Promise.all([r.stop(), r.stop()]);
+      expect(r.calls).toEqual(['start', 'stop', 'stopped']);
+      expect(r.status).toBe(ServiceStatus.stopped);
+    });
+
+    it('should start again only once it is stopped', async () => {
+      const r = await starting();
+      await Promise.all([r.stop(), r.start(), r.start()]);
+      expect(r.calls).toEqual(['start', 'stop', 'stopped', 'start']);
+      expect(r.status).toBe(ServiceStatus.started);
+      await r.stop();
+    });
+
+    it('should be stopped when a stop is asked for last', async () => {
+      const r = await starting();
+      await Promise.all([r.stop(), r.start(), r.stop()]);
+      await sleep(50);
+      expect(r.status).toBe(ServiceStatus.stopped);
+      expect(r.calls.at(-1)).toBe('stopped');
+      expect(r.calls.filter(c => c === 'start').length).toBe(
+        r.calls.filter(c => c === 'stop').length,
+      );
+    });
+  });
+
   it('should return quickly if already in target state', async () => {
     let calls = 0;
     const Test2Runnable = class extends TestRunnable {

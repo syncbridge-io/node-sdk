@@ -98,7 +98,8 @@ export abstract class Runnable<
    * then, and goes on by itself.
    */
   async start(abortSignal?: AbortSignal): Promise<void> {
-    if (this._context.waitTimer) await this._context.waitTimer;
+    /* Again: another that waited for the same may have begun first */
+    while (this._context.waitTimer) await this._context.waitTimer;
     if (this.status === ServiceStatus.started || this._context.running) return;
     this.setStatus(ServiceStatus.starting);
     const abortController = (this._startAbortController =
@@ -146,9 +147,13 @@ export abstract class Runnable<
     this.emit('stopping');
     endRun(this);
     this._startAbortController?.abort();
-    if (this._context.waitTimer) await this._context.waitTimer;
-    /* By another stop() meanwhile */
-    if (this._context.status === ServiceStatus.stopped) return;
+    while (this._context.waitTimer) {
+      await this._context.waitTimer;
+      /* By another stop() meanwhile */
+      if (this._context.status === ServiceStatus.stopped) return;
+      /* Stopped, and started again by a start() asked for before this */
+      if (this._context.status === ServiceStatus.starting) return this.stop();
+    }
     this._context.waitTimer = Promise.resolve()
       .then(async () => {
         try {
